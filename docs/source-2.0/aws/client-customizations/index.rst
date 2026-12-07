@@ -21,6 +21,8 @@ configuration files, such as ``AWS_MAX_ATTEMPTS`` and ``~/.aws/config``.
     clock-skew
     static-stability
     user-agent
+    defaults-modes
+    endpoint-urls
     recursion-detection
     trace-id-propagation
     streaming-operations

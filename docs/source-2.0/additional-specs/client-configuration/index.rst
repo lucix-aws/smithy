@@ -5,9 +5,8 @@ Client configuration
 ====================
 
 Clients read configuration from code, environment variables, and shared
-configuration files. The pages in this section specify the file format, the
-naming and precedence rules for configuration values, defaults modes, and
-configured endpoint URLs.
+configuration files. The pages in this section specify the file format and
+the naming and precedence rules for configuration values.
 
 Every client has a *prefix*. A client that does not define its own prefix uses
 ``SMITHY``. The documents in this section use two placeholders for the prefix:
@@ -31,5 +30,3 @@ and ``credential_process``, keep the same name for every prefix.
 
     config-files
     configuration-values
-    defaults-modes
-    endpoint-urls

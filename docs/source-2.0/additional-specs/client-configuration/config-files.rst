@@ -338,7 +338,7 @@ references the section are defined in :ref:`aws-identity-resolvers-sso`.
 
 A ``services`` section holds service-specific properties and is referenced from
 a profile through the ``services`` property. The properties are defined in
-:ref:`client-configuration-endpoint-urls`.
+:ref:`aws-client-customizations-endpoint-urls`.
 
 A client MUST require an explicit name for these sections. A client MUST NOT
 support a default ``sso-session`` or ``services`` section. If the name is empty,
@@ -549,6 +549,6 @@ Property keys are case-insensitive. This page defines the following property:
 The static credential properties of a profile, and the order in which a client
 selects among the credential properties of a profile, are defined in
 :ref:`sigv4-identity-resolvers-profile`. Other pages in this section define
-``defaults_mode`` (:ref:`client-configuration-defaults-modes`) and
+``defaults_mode`` (:ref:`aws-client-customizations-defaults-modes`) and
 ``endpoint_url`` and ``ignore_configured_endpoint_urls``
-(:ref:`client-configuration-endpoint-urls`).
+(:ref:`aws-client-customizations-endpoint-urls`).

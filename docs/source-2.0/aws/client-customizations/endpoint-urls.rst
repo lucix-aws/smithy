@@ -1,26 +1,29 @@
-.. _client-configuration-endpoint-urls:
+.. _aws-client-customizations-endpoint-urls:
 
 =============
 Endpoint URLs
 =============
 
-A client reads a custom endpoint URL from environment variables and from the
-shared configuration file. A URL can apply to every service or to one service.
-This lets a user point a client at a local or private endpoint without code
-changes, and switch between endpoints for testing and production.
-
-The documents in this section use the placeholders ``{PREFIX}`` and
-``{prefix}`` that :ref:`client-configuration` defines.
+An AWS client reads a custom endpoint URL from environment variables and from
+the shared configuration file. A URL can apply to every AWS service or to one
+AWS service. This lets a user point a client at a local or private endpoint,
+such as a local development endpoint or a VPC endpoint, without code changes,
+and switch between endpoints for testing and production.
 
 
 -----------
 Definitions
 -----------
 
-Service identifier
-    The identifier that a client uses to refer to a service in user-facing
-    features. For a service that has the :ref:`aws.api#service-trait`, the
-    service identifier is the value of its ``sdkId`` property.
+AWS service identifier
+    The identifier that a client uses to refer to an AWS service across clients
+    and in user-facing features, also called the service ID. It is the value of
+    the ``sdkId`` property of the :ref:`aws.api#service-trait`, for example
+    ``DynamoDB`` or ``Elastic Beanstalk``. The identifier is unique across AWS
+    services, and it stays unique after a client removes its spaces and converts
+    it to lower case. It does not change once the service is released. The
+    environment variable names and ``services`` section names below derive from
+    it.
 
 Endpoint URL
     A URL that a client sends requests to. An endpoint URL MUST contain at least
@@ -34,13 +37,13 @@ Environment variables
 
 A client MUST read a custom endpoint URL from environment variables:
 
-``{PREFIX}_ENDPOINT_URL``
+``AWS_ENDPOINT_URL``
     Sets the endpoint URL for requests to every service.
 
-``{PREFIX}_ENDPOINT_URL_<SERVICE>``
+``AWS_ENDPOINT_URL_<SERVICE>``
     Sets the endpoint URL for requests to one service.
 
-``<SERVICE>`` is the service identifier with every space replaced by an
+``<SERVICE>`` is the AWS service identifier with every space replaced by an
 underscore and every letter converted to upper case. There MUST be a one-to-one
 mapping between service clients and environment variable names. The value of
 the variable is the endpoint URL.
@@ -49,30 +52,30 @@ The following example sets the endpoint URL for every service:
 
 .. code-block:: sh
 
-    export {PREFIX}_ENDPOINT_URL=http://localhost:4567
+    export AWS_ENDPOINT_URL=http://localhost:4567
 
 The service identifier of AWS DynamoDB is ``DynamoDB``. This example sets the
 endpoint URL for DynamoDB only:
 
 .. code-block:: sh
 
-    export {PREFIX}_ENDPOINT_URL_DYNAMODB=http://localhost:5678
+    export AWS_ENDPOINT_URL_DYNAMODB=http://localhost:5678
 
 The service identifier of AWS Elastic Beanstalk is ``Elastic Beanstalk``, so the
 variable name contains an underscore:
 
 .. code-block:: sh
 
-    export {PREFIX}_ENDPOINT_URL_ELASTIC_BEANSTALK=http://localhost:5567
+    export AWS_ENDPOINT_URL_ELASTIC_BEANSTALK=http://localhost:5567
 
-A service-specific variable MUST override ``{PREFIX}_ENDPOINT_URL``. With the
+A service-specific variable MUST override ``AWS_ENDPOINT_URL``. With the
 following environment, a client MUST use ``http://localhost:5567`` for
 DynamoDB:
 
 .. code-block:: sh
 
-    export {PREFIX}_ENDPOINT_URL=http://localhost:4567
-    export {PREFIX}_ENDPOINT_URL_DYNAMODB=http://localhost:5567
+    export AWS_ENDPOINT_URL=http://localhost:4567
+    export AWS_ENDPOINT_URL_DYNAMODB=http://localhost:5567
 
 
 -------------------------
@@ -97,7 +100,7 @@ Global endpoint URL
 
 A client MUST read a global endpoint URL from the ``endpoint_url`` property of a
 profile. It sets the endpoint URL for requests to every service. It MUST behave
-identically to ``{PREFIX}_ENDPOINT_URL``.
+identically to ``AWS_ENDPOINT_URL``.
 
 .. code-block:: ini
 
@@ -117,13 +120,13 @@ exist.
 
 A ``services`` section contains sub-properties for individual services. The name
 of the property that holds a service's sub-properties has the form
-``<service> =``. ``<service>`` is the service identifier with every space
+``<service> =``. ``<service>`` is the AWS service identifier with every space
 replaced by an underscore and every letter converted to lower case. There MUST
 be a one-to-one mapping between service clients and these property names.
 
 A client MUST read the service-specific endpoint URL from the ``endpoint_url``
 sub-property of the service's property. It MUST behave identically to
-``{PREFIX}_ENDPOINT_URL_<SERVICE>``.
+``AWS_ENDPOINT_URL_<SERVICE>``.
 
 A client MUST NOT read a global endpoint URL from a ``services`` section. A
 client MUST NOT read an ``endpoint_url`` property from a sub-property of a
@@ -219,9 +222,10 @@ constructs a client. A client MUST resolve a configured endpoint URL with the
 following precedence, from highest to lowest:
 
 1. The value that code provides, through a client configuration option or, in a
-   command-line tool, a command-line parameter.
-2. The service-specific environment variable, ``{PREFIX}_ENDPOINT_URL_<SERVICE>``.
-3. The global environment variable, ``{PREFIX}_ENDPOINT_URL``.
+   command-line tool, a command-line parameter such as the ``--endpoint-url``
+   parameter of the AWS CLI.
+2. The service-specific environment variable, ``AWS_ENDPOINT_URL_<SERVICE>``.
+3. The global environment variable, ``AWS_ENDPOINT_URL``.
 4. The service-specific ``endpoint_url`` from the ``services`` section that the
    selected profile references.
 5. The global ``endpoint_url`` property of the selected profile.
@@ -237,15 +241,16 @@ values from code.
 Profiles that reference another profile
 ---------------------------------------
 
-If a profile gets its credentials from another profile, for example through
-``source_profile``, a client MUST read the ``services`` section from the
-profile that the user selected. It MUST NOT read the endpoint URL
+If a profile gets its credentials from another profile, for example through the
+``source_profile`` property of IAM role assumption (see
+:ref:`aws-identity-resolvers-assume-role`), a client MUST read the ``services``
+section from the profile that the user selected. It MUST NOT read the endpoint URL
 configuration of the profiles that the selected profile references.
 
 .. code-block:: ini
 
     [profile A]
-    credential_process = /usr/local/bin/get-credentials
+    credential_source = Ec2InstanceMetadata
     endpoint_url = https://profile-a-endpoint.example.com/
 
     [profile B]
@@ -283,7 +288,7 @@ and shared configuration file. The names of the option are:
       - ``ignore_configured_endpoint_urls``, spelled according to the naming
         conventions of the language
     * - Environment variable
-      - ``{PREFIX}_IGNORE_CONFIGURED_ENDPOINT_URLS``
+      - ``AWS_IGNORE_CONFIGURED_ENDPOINT_URLS``
     * - Configuration file
       - ``ignore_configured_endpoint_urls``
 
@@ -296,7 +301,7 @@ behaves.
 
 .. code-block:: sh
 
-    export {PREFIX}_IGNORE_CONFIGURED_ENDPOINT_URLS=true
+    export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
 
 .. code-block:: ini
 
@@ -309,11 +314,11 @@ behaves.
 Service identifiers and names
 -----------------------------
 
-A client SHOULD publish the service identifiers, the environment variable names,
-and the configuration section names that it uses, on its documentation site.
-A client MAY provide an operation that returns the list of service identifiers
-or validates the names of environment variables or configuration file
-properties.
+A client SHOULD publish the AWS service identifiers, the environment variable
+names, and the configuration section names that it uses, on its documentation
+site. A client MAY provide an operation that returns the list of AWS service
+identifiers or validates the names of environment variables or configuration
+file properties.
 
 
 ---------------------
