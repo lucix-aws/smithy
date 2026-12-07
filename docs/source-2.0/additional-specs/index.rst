@@ -20,6 +20,19 @@ start with ``smithy.*`` where "*" is anything other than ``api``.
     rules-engine/index
     protocols/index
 
+The following specifications describe client behavior that is not tied to a
+trait or shape. They use a configurable prefix for environment variables,
+configuration keys, and the configuration directory. The default prefix is
+``SMITHY``.
+
+.. toctree::
+    :maxdepth: 1
+    :caption: Client specifications
+
+    client-configuration/index
+    identity-resolvers/index
+    bearer-token-resolvers/index
+
 
 .. seealso::
 

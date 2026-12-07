@@ -29,6 +29,30 @@ AWS Service Customizations
 
     customizations/index
 
+AWS Identity Resolvers
+======================
+
+.. toctree::
+    :maxdepth: 2
+
+    identity-resolvers/index
+
+AWS Client Customizations
+=========================
+
+.. toctree::
+    :maxdepth: 2
+
+    client-customizations/index
+
+AWS Client Libraries
+====================
+
+.. toctree::
+    :maxdepth: 2
+
+    client-libraries/index
+
 AWS Rules Engine Extensions
 ===========================
 
