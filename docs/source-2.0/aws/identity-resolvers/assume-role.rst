@@ -8,7 +8,7 @@ The assume role resolver obtains temporary AWS credentials by calling the AWS
 Security Token Service (STS) ``AssumeRole`` operation with a set of source
 credentials. It is a sigv4 identity resolver (see
 :ref:`sigv4 identity resolvers <sigv4-identity-resolvers>`) that is configured
-in a profile of the :ref:`config files <client-configuration-files>`.
+in a profile of the :ref:`config files <aws-client-customizations-config-files>`.
 
 The source credentials come from one of two places:
 

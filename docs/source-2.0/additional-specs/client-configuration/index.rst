@@ -4,29 +4,24 @@
 Client configuration
 ====================
 
-Clients read configuration from code, environment variables, and shared
-configuration files. The pages in this section specify the file format and
-the naming and precedence rules for configuration values.
+Clients read configuration from code, JVM system properties, environment
+variables, and configuration files. The page in this section specifies the
+naming, precedence, and type rules for configuration values.
 
 Every client has a *prefix*. A client that does not define its own prefix uses
-``SMITHY``. The documents in this section use two placeholders for the prefix:
+``SMITHY``. The page in this section uses two placeholders for the prefix:
 
 * ``{PREFIX}`` is the upper-case prefix. It starts the names of environment
-  variables, for example ``{PREFIX}_PROFILE``.
+  variables, for example ``{PREFIX}_REGION``.
 * ``{prefix}`` is the lower-case prefix. It starts the names of configuration
-  file keys that carry the prefix, and it names the configuration directory.
-
-Every client also has a *configuration directory*, ``~/.{prefix}``, that holds
-a ``config`` file and a ``credentials`` file. With the default prefix, the
-configuration directory is ``~/.smithy``. A client can choose its own prefix and
-directory name. For example, AWS clients use the prefix ``AWS`` and the
-directory ``~/.aws``.
+  file keys and JVM system properties that carry the prefix.
 
 Configuration file keys that do not start with the prefix, such as ``region``
-and ``credential_process``, keep the same name for every prefix.
+and ``credential_process``, keep the same name for every prefix. AWS clients use
+the prefix ``AWS``. The format and location of their configuration files are
+specified in :ref:`aws-client-customizations-config-files`.
 
 .. toctree::
     :maxdepth: 1
 
-    config-files
     configuration-values

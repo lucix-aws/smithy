@@ -1,34 +1,30 @@
-.. _client-configuration-files:
+.. _aws-client-customizations-config-files:
 
 ===================
 Configuration files
 ===================
 
-A client loads shared configuration from two UTF-8 encoded text files in its
-configuration directory (see :ref:`client-configuration`): a *configuration
-file* and a *credentials file*. Both files hold named *profiles*. A profile is
-a set of *properties* that a client uses when it runs under that profile name.
-Both files accept every property, and they differ only in how profile names are
-written.
-
-The documents in this section use the placeholders ``{PREFIX}`` and
-``{prefix}`` that :ref:`client-configuration` defines.
+A client loads shared configuration from two UTF-8 encoded text files, by
+default in the ``~/.aws`` directory: a *configuration file* and a *credentials file*. Both
+files hold named *profiles*. A profile is a set of *properties* that a client
+uses when it runs under that profile name. Both files accept every property,
+and they differ only in how profile names are written.
 
 .. code-block:: ini
 
     [default]
-    {prefix}_access_key_id = ACCESS_KEY_0
-    {prefix}_secret_access_key = SECRET_KEY_0
+    aws_access_key_id = ACCESS_KEY_0
+    aws_secret_access_key = SECRET_KEY_0
 
     # My Profile
     [profile my-profile]
-    {prefix}_access_key_id = ACCESS_KEY_1
-    {prefix}_secret_access_key = SECRET_KEY_1
+    aws_access_key_id = ACCESS_KEY_1
+    aws_secret_access_key = SECRET_KEY_1
     dynamodb =
       endpoint_url = http://localhost:8000
 
 In this example the ``default`` and ``my-profile`` profiles define different
-``{prefix}_access_key_id`` and ``{prefix}_secret_access_key`` properties, and
+``aws_access_key_id`` and ``aws_secret_access_key`` properties, and
 ``my-profile`` also defines a sub-property under ``dynamodb``.
 
 
@@ -44,14 +40,15 @@ File location
       - Default location
       - Location environment variable
     * - Configuration
-      - ``~/.{prefix}/config``
-      - ``{PREFIX}_CONFIG_FILE``
+      - ``~/.aws/config``
+      - ``AWS_CONFIG_FILE``
     * - Credentials
-      - ``~/.{prefix}/credentials``
-      - ``{PREFIX}_SHARED_CREDENTIALS_FILE``
+      - ``~/.aws/credentials``
+      - ``AWS_SHARED_CREDENTIALS_FILE``
 
-A client MUST support the location environment variables. When a location
-environment variable is set, its value replaces the default location.
+A client MUST support ``AWS_CONFIG_FILE`` and ``AWS_SHARED_CREDENTIALS_FILE``.
+When one of them is set, its value replaces the default location of its own
+file only. The two variables are independent of each other.
 
 A client MUST resolve a location that starts with ``~/``, or with ``~``
 followed by the operating system's path separator, against the user's home
@@ -69,9 +66,9 @@ If a client cannot determine the platform, it MUST check ``USERPROFILE``,
 the platform, it MUST NOT check them on platforms other than Windows.
 
 If a location names another user's home directory, for example
-``~username/.{prefix}/config``, a client SHOULD resolve the ``~username`` prefix
+``~username/.aws/config``, a client SHOULD resolve the ``~username`` prefix
 to the home directory of that user, for example
-``/home/username/.{prefix}/config``.
+``/home/username/.aws/config``.
 
 If a file does not exist or cannot be opened at its configured location, a
 client MUST treat it as an empty file. A client MUST NOT fall back to another
@@ -108,7 +105,7 @@ terms describe the content of a line:
     * - Identifier
       - A reference that indexes a profile, section, or property
       - ``[A-Za-z0-9_\-/.%@:\+]+``
-      - ``{prefix}_access_key_id``
+      - ``aws_access_key_id``
     * - Value
       - An arbitrary value that an identifier indexes
       - ``.*``
@@ -125,7 +122,7 @@ Every line is one of the following types:
       - Example
     * - Section definition
       - Starts a named set of properties.
-      - ``[default]``, ``[profile my-profile]``
+      - ``[default]``, ``[profile my-profile]``, ``[sso-session my-session]``
     * - Property definition
       - A key and value that belong to the current section. Keys are
         case-insensitive. Values are case-sensitive.
@@ -325,16 +322,22 @@ start with ``profile``.
       - ``[default]``
 
 If a client is not told which profile to use, it MUST use the profile named
-``default``. The environment variable ``{PREFIX}_PROFILE`` MUST override the
-default profile name.
+``default``. The environment variable ``AWS_PROFILE`` MUST override the
+default profile name. ``AWS_PROFILE`` is an environment variable, so a profile
+name that the user sets in client configuration takes precedence over it (see
+:ref:`client-configuration-values`).
+A client MAY also support the legacy name ``AWS_DEFAULT_PROFILE``, as described
+in `Legacy environment variables`_.
 
 
 The ``sso-session`` and ``services`` sections
 ---------------------------------------------
 
-An ``sso-session`` section holds the properties of a named session that a
-profile references to derive a token. The properties and the way a profile
-references the section are defined in :ref:`aws-identity-resolvers-sso`.
+An ``sso-session`` section holds the properties of a named AWS IAM Identity
+Center (SSO) session. A profile references the section by name through its
+``sso_session`` property to derive an access token, and several profiles can
+reference the same section. The properties of the section and the way a client
+uses them are defined in :ref:`aws-identity-resolvers-sso`.
 
 A ``services`` section holds service-specific properties and is referenced from
 a profile through the ``services`` property. The properties are defined in
@@ -455,13 +458,13 @@ The following example shows a duplicated profile in one file:
 .. code-block:: ini
 
     [default]
-    {prefix}_access_key_id = ACCESS_KEY_0
+    aws_access_key_id = ACCESS_KEY_0
 
     [default]
-    {prefix}_secret_access_key = SECRET_KEY_1
+    aws_secret_access_key = SECRET_KEY_1
 
-The ``default`` profile has both ``{prefix}_access_key_id = ACCESS_KEY_0`` and
-``{prefix}_secret_access_key = SECRET_KEY_1``.
+The ``default`` profile has both ``aws_access_key_id = ACCESS_KEY_0`` and
+``aws_secret_access_key = SECRET_KEY_1``.
 
 The following example mixes ``[default]`` and ``[profile default]`` in one
 configuration file:
@@ -469,21 +472,21 @@ configuration file:
 .. code-block:: ini
 
     [default]
-    {prefix}_access_key_id = ACCESS_KEY_0
-    {prefix}_secret_access_key = SECRET_KEY_0
+    aws_access_key_id = ACCESS_KEY_0
+    aws_secret_access_key = SECRET_KEY_0
     region = us-west-1
 
     [profile default]
-    {prefix}_access_key_id = ACCESS_KEY_1
+    aws_access_key_id = ACCESS_KEY_1
 
     [profile default]
-    {prefix}_secret_access_key = SECRET_KEY_1
+    aws_secret_access_key = SECRET_KEY_1
 
     [default]
     region = us-west-1
 
-The ``default`` profile has exactly ``{prefix}_access_key_id = ACCESS_KEY_1``
-and ``{prefix}_secret_access_key = SECRET_KEY_1``. The first and fourth
+The ``default`` profile has exactly ``aws_access_key_id = ACCESS_KEY_1``
+and ``aws_secret_access_key = SECRET_KEY_1``. The first and fourth
 definitions are dropped because ``[profile default]`` takes precedence over
 ``[default]``. The second and third definitions are merged.
 
@@ -493,23 +496,23 @@ The following example defines the same profile in both files:
 
     # Configuration file
     [default]
-    {prefix}_access_key_id = ACCESS_KEY_0
-    {prefix}_secret_access_key = SECRET_KEY_0
+    aws_access_key_id = ACCESS_KEY_0
+    aws_secret_access_key = SECRET_KEY_0
     region = us-west-1
 
     [profile default]
-    {prefix}_access_key_id = ACCESS_KEY_1
+    aws_access_key_id = ACCESS_KEY_1
     region = us-east-1
 
 .. code-block:: ini
 
     # Credentials file
     [default]
-    {prefix}_access_key_id = ACCESS_KEY_2
-    {prefix}_secret_access_key = SECRET_KEY_2
+    aws_access_key_id = ACCESS_KEY_2
+    aws_secret_access_key = SECRET_KEY_2
 
-The ``default`` profile has exactly ``{prefix}_access_key_id = ACCESS_KEY_2``,
-``{prefix}_secret_access_key = SECRET_KEY_2``, and ``region = us-east-1``. The
+The ``default`` profile has exactly ``aws_access_key_id = ACCESS_KEY_2``,
+``aws_secret_access_key = SECRET_KEY_2``, and ``region = us-east-1``. The
 configuration file contributes ``[profile default]`` and not ``[default]``, and
 the credentials file overrides the configuration file.
 
@@ -531,8 +534,10 @@ of a syntax error. A client SHOULD log a warning in the following cases:
    because it deviates from this specification.
 
 When parsing fails or a client logs a warning, the message SHOULD include the
-line number and the context that a user needs to fix the file. A client MUST
-NOT log value components such as comments or property values.
+line number and the context that a user needs to fix the file. The message
+SHOULD refer the user to the `AWS CLI documentation of the configuration
+files <https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-configure.html>`_.
+A client MUST NOT log value components such as comments or property values.
 
 
 ----------
@@ -540,15 +545,103 @@ Properties
 ----------
 
 After a client loads the files, it reads properties from the selected profile.
-Property keys are case-insensitive. This page defines the following property:
+Property keys are case-insensitive. The following properties are common to
+every AWS client:
 
-``region``
-    The region that a client uses to construct the endpoint of a service and, for
-    signature schemes that include a region, to sign requests.
+.. list-table::
+    :header-rows: 1
+    :widths: 30 70
 
-The static credential properties of a profile, and the order in which a client
-selects among the credential properties of a profile, are defined in
-:ref:`sigv4-identity-resolvers-profile`. Other pages in this section define
-``defaults_mode`` (:ref:`aws-client-customizations-defaults-modes`) and
-``endpoint_url`` and ``ignore_configured_endpoint_urls``
+    * - Property
+      - Description
+    * - ``region``
+      - The AWS Region that a client uses to construct the endpoint of a
+        service and to sign requests with Signature Version 4.
+    * - ``aws_access_key_id``
+      - The identifier of the entity that makes the request.
+    * - ``aws_secret_access_key``
+      - The secret that authenticates the entity that ``aws_access_key_id``
+        identifies.
+    * - ``aws_session_token``
+      - A temporary token that authenticates the entity for a limited set of
+        resources.
+    * - ``role_arn``
+      - The ARN of a role that the client assumes to obtain temporary
+        credentials.
+    * - ``source_profile``
+      - The name of the profile whose credentials the client uses to assume the
+        role in ``role_arn``.
+    * - ``credential_source``
+      - The name of a provider, instead of a profile, whose credentials the
+        client uses to assume the role in ``role_arn``.
+
+Other pages define the remaining properties, for example ``sso_session``
+(:ref:`aws-identity-resolvers-sso`), ``defaults_mode``
+(:ref:`aws-client-customizations-defaults-modes`), and ``endpoint_url`` and
+``ignore_configured_endpoint_urls``
 (:ref:`aws-client-customizations-endpoint-urls`).
+
+
+Credential selection
+====================
+
+When a client runs under a profile, it selects among the credential properties
+in the previous table in the following order. The first matching row applies.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 20 40 40
+
+    * - Credentials
+      - Used when the profile sets
+      - Resolver
+    * - Role-based
+      - ``role_arn``, regardless of any other property
+      - :ref:`aws-identity-resolvers-assume-role`
+    * - Session
+      - ``aws_access_key_id`` and ``aws_session_token``, and not ``role_arn``
+      - :ref:`sigv4-identity-resolvers-profile`
+    * - Basic
+      - ``aws_access_key_id``, and neither ``role_arn`` nor
+        ``aws_session_token``
+      - :ref:`sigv4-identity-resolvers-profile`
+
+Role-based credentials have the highest priority. A profile that sets
+``role_arn`` selects the source credentials through ``source_profile`` or
+``credential_source``. The following profile assumes a role with the
+credentials of the ``base`` profile:
+
+.. code-block:: ini
+
+    [profile assume-role]
+    role_arn = arn:aws:iam::123456789012:role/MyRole
+    source_profile = base
+
+    [profile base]
+    aws_access_key_id = ACCESS_KEY_0
+    aws_secret_access_key = SECRET_KEY_0
+
+The following profile assumes a role with the credentials of the AWS EC2
+instance metadata resolver:
+
+.. code-block:: ini
+
+    [profile assume-role-ec2]
+    role_arn = arn:aws:iam::123456789012:role/MyRole
+    credential_source = Ec2InstanceMetadata
+
+A profile that sets both ``role_arn`` and ``web_identity_token_file`` is
+resolved by the :ref:`web identity resolver <aws-identity-resolvers-web-identity>`.
+The values of ``credential_source`` and the rules for source profiles are
+defined in :ref:`aws-identity-resolvers-assume-role`. The order of credential
+resolvers across environment variables, profiles, and other locations is
+defined in :ref:`aws-identity-resolvers-default-chain`.
+
+
+Legacy environment variables
+============================
+
+``AWS_DEFAULT_PROFILE`` and ``AWS_DEFAULT_REGION`` are older names of
+``AWS_PROFILE`` and ``AWS_REGION``. A client MAY support them. A client that
+supports them MUST give ``AWS_PROFILE`` precedence over ``AWS_DEFAULT_PROFILE``
+and ``AWS_REGION`` precedence over ``AWS_DEFAULT_REGION``.

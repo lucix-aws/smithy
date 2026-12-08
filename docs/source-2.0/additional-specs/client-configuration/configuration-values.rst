@@ -13,8 +13,8 @@ for every source that applies to it. Such a specification SHOULD follow the
 naming, value, and precedence rules on this page. A specification that does not
 follow them MUST state why where it introduces the key.
 
-The documents in this section use the placeholders ``{PREFIX}`` and
-``{prefix}`` that :ref:`client-configuration` defines.
+This page uses the placeholders ``{PREFIX}`` and ``{prefix}`` that
+:ref:`client-configuration` defines.
 
 
 -------
@@ -38,8 +38,9 @@ Environment variables
     ``{PREFIX}_REGION=us-west-2``.
 
 Configuration files
-    Configuration in the ``config`` and ``credentials`` files of the
-    configuration directory. See :ref:`client-configuration-files`.
+    Configuration in the shared configuration files, for example the ``config``
+    and ``credentials`` files that AWS clients read. See
+    :ref:`aws-client-customizations-config-files`.
 
 
 ------------------------------
@@ -142,9 +143,9 @@ Configuration files
 ===================
 
 A configuration file key MUST follow the rules in
-:ref:`client-configuration-files`. By convention, keys use ``snake_case``, and
-new keys SHOULD continue to use it. A key that carries the prefix starts with
-the lower-case prefix followed by an underscore.
+:ref:`aws-client-customizations-config-files`. By convention, keys use
+``snake_case``, and new keys SHOULD continue to use it. A key that carries the
+prefix starts with the lower-case prefix followed by an underscore.
 
 
 -------------------------

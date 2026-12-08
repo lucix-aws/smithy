@@ -112,7 +112,7 @@ Service-specific endpoint URLs
 ==============================
 
 A profile references a ``services`` section through its ``services`` property.
-The syntax of the section is defined in :ref:`client-configuration-files`. If
+The syntax of the section is defined in :ref:`aws-client-customizations-config-files`. If
 the profile has a ``services`` property, a client MUST use the referenced
 section to set endpoint URLs. If the referenced section is not present in the
 configuration file, a client MUST raise an error that the section does not

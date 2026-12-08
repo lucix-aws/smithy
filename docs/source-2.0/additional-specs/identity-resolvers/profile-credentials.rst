@@ -6,7 +6,7 @@ Profile credentials
 
 The profile credentials resolver reads static credentials that a user wrote into
 a profile of the configuration file or the credentials file. The client takes the
-profile from the files that :ref:`client-configuration-files` describes: the
+profile from the files that :ref:`aws-client-customizations-config-files` describes: the
 format, the file locations, and how a client merges profiles that appear in both
 files. Both files support the properties on this page.
 

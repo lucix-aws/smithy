@@ -36,7 +36,7 @@ Profile configuration
 =====================
 
 Profiles that use IAM Identity Center are configured in the
-:ref:`config files <client-configuration-files>` in one of two formats.
+:ref:`config files <aws-client-customizations-config-files>` in one of two formats.
 
 SSO session format
 ------------------

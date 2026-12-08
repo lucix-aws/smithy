@@ -21,9 +21,8 @@ start with ``smithy.*`` where "*" is anything other than ``api``.
     protocols/index
 
 The following specifications describe client behavior that is not tied to a
-trait or shape. They use a configurable prefix for environment variables,
-configuration keys, and the configuration directory. The default prefix is
-``SMITHY``.
+trait or shape. They use a configurable prefix for environment variables and
+configuration keys. The default prefix is ``SMITHY``.
 
 .. toctree::
     :maxdepth: 1

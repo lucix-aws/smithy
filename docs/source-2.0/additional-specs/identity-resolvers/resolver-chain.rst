@@ -87,7 +87,7 @@ Profiles
 
 A client that reads the configuration file and the credentials file separately
 **SHOULD** merge the profiles and properties of both files, as
-:ref:`client-configuration-files` describes. A profile that appears several
+:ref:`aws-client-customizations-config-files` describes. A profile that appears several
 times across files has its properties merged by the rules of that page.
 
 A client that lets the user configure the location of a file for a profile

@@ -9,9 +9,8 @@ secret access key, and an optional session token) for clients that sign
 requests with SigV4. Each resolver implements the generic ``IdentityResolver``
 contract, including its resolver chain and caching idioms and ``invalidate()``,
 from the client guidance on identity and authentication
-(``guides/client-guidance/identity-auth.md``). Names of environment variables,
-configuration file keys, and the configuration directory follow the prefix
-convention below.
+(``guides/client-guidance/identity-auth.md``). Names of environment variables
+and configuration file keys follow the prefix convention below.
 
 .. toctree::
     :maxdepth: 1
@@ -44,10 +43,6 @@ The default prefix is ``SMITHY`` (``smithy``). AWS clients use ``AWS``
     * - Configuration file key ``{prefix}_name``
       - ``smithy_name``
       - ``aws_name``
-    * - Configuration directory ``~/.{prefix}``
-      - ``~/.smithy``
-      - ``~/.aws``
 
-The configuration directory holds a ``config`` file and a ``credentials`` file.
 Configuration file keys that do not start with the prefix, such as
 ``credential_process``, are the same for every client.

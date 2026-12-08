@@ -43,7 +43,7 @@ The resolver takes two required values and one optional value.
 A client MUST first attempt to read these values from environment variables.
 If at least one of the required values is not defined in the environment, the
 client MUST then attempt to read them from the profile that is currently active
-in the :ref:`config files <client-configuration-files>`.
+in the :ref:`config files <aws-client-customizations-config-files>`.
 
 .. code-block:: ini
 
