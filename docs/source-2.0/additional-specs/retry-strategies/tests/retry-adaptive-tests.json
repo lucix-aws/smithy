@@ -2,7 +2,7 @@
   "$schema": "retry-adaptive-tests.schema.json",
   "suite": "retry-adaptive",
   "version": 1,
-  "documentation": "Adaptive retry mode cases for the CUBIC rate calculations and the client sending rate. Specified by aws/client-customizations/retries.",
+  "documentation": "Adaptive retry strategy cases for the CUBIC rate calculations and the client sending rate. Specified by additional-specs/retry-strategies/adaptive.",
   "tests": [
     {
       "id": "cubic-success-only",

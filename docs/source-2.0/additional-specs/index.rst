@@ -31,6 +31,7 @@ configuration keys. The default prefix is ``SMITHY``.
     client-configuration/index
     identity-resolvers/index
     bearer-token-resolvers/index
+    retry-strategies/index
 
 
 .. seealso::

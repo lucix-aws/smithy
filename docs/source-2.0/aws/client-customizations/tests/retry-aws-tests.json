@@ -1,0 +1,334 @@
+{
+  "$schema": "retry-aws-tests.schema.json",
+  "suite": "retry-aws",
+  "version": 1,
+  "documentation": "AWS retry cases: throttling error codes, long-polling operations of AWS SQS, the AWS DynamoDB base delay and attempts, and the x-amz-retry-after header. Specified by aws/client-customizations/retries.",
+  "tests": [
+    {
+      "id": "throttling-error-costs-five-tokens-and-waits-one-second",
+      "documentation": "A throttling error takes 5 tokens from the quota and uses a 1 second base delay.",
+      "given": {
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 400,
+            "errorCode": "Throttling"
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 495,
+            "delaySeconds": 1
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "retryQuota": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "dynamodb-base-delay-and-four-attempts",
+      "documentation": "AWS DynamoDB uses a 25 ms base delay and allows four attempts.",
+      "given": {
+        "service": "dynamodb",
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 486,
+            "delaySeconds": 0.025
+          }
+        },
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 472,
+            "delaySeconds": 0.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 458,
+            "delaySeconds": 0.1
+          }
+        },
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "max_attempts_exceeded",
+            "retryQuota": 458
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-polling-backs-off-after-transient-error-without-quota",
+      "documentation": "A long-polling operation waits the backoff delay before returning a transient error when the quota is empty.",
+      "given": {
+        "service": "sqs",
+        "longPolling": true,
+        "initialRetryTokens": 0,
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_quota_exceeded",
+            "retryQuota": 0,
+            "delaySeconds": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-polling-backs-off-after-throttling-error-without-quota",
+      "documentation": "A long-polling operation waits the throttling backoff delay before returning a throttling error when the quota is empty.",
+      "given": {
+        "service": "sqs",
+        "longPolling": true,
+        "initialRetryTokens": 0,
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 400,
+            "errorCode": "Throttling"
+          },
+          "expected": {
+            "outcome": "retry_quota_exceeded",
+            "retryQuota": 0,
+            "delaySeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-polling-max-attempts-exceeded-does-not-delay",
+      "documentation": "A long-polling operation returns immediately when it reaches the maximum number of attempts.",
+      "given": {
+        "service": "sqs",
+        "longPolling": true,
+        "maxAttempts": 2,
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "delaySeconds": 0.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "max_attempts_exceeded",
+            "delaySeconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-polling-success-does-not-delay",
+      "documentation": "A long-polling operation returns immediately after a successful retry.",
+      "given": {
+        "service": "sqs",
+        "longPolling": true,
+        "maxAttempts": 2,
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "delaySeconds": 0.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "delaySeconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-polling-non-retryable-error-does-not-delay",
+      "documentation": "A long-polling operation returns immediately on an error that is not retryable.",
+      "given": {
+        "service": "sqs",
+        "longPolling": true,
+        "maxAttempts": 2,
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 404
+          },
+          "expected": {
+            "outcome": "fail_request",
+            "delaySeconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-after-header-is-honored",
+      "documentation": "An x-amz-retry-after value of 1500 ms replaces the exponential backoff delay.",
+      "given": {},
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500,
+            "headers": {
+              "x-amz-retry-after": "1500"
+            }
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 486,
+            "delaySeconds": 1.5
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "retryQuota": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-after-header-minimum-is-exponential-backoff",
+      "documentation": "An x-amz-retry-after value of 0 ms is raised to the exponential backoff delay.",
+      "given": {
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500,
+            "headers": {
+              "x-amz-retry-after": "0"
+            }
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 486,
+            "delaySeconds": 0.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "retryQuota": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "retry-after-header-maximum-is-five-seconds-plus-backoff",
+      "documentation": "An x-amz-retry-after value of 10000 ms is capped at 5 seconds plus the exponential backoff delay.",
+      "given": {
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500,
+            "headers": {
+              "x-amz-retry-after": "10000"
+            }
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 486,
+            "delaySeconds": 5.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "retryQuota": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid-retry-after-header-falls-back-to-backoff",
+      "documentation": "An x-amz-retry-after value that is not an integer is ignored and the exponential backoff delay applies.",
+      "given": {
+        "jitter": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "statusCode": 500,
+            "headers": {
+              "x-amz-retry-after": "invalid"
+            }
+          },
+          "expected": {
+            "outcome": "retry_request",
+            "retryQuota": 486,
+            "delaySeconds": 0.05
+          }
+        },
+        {
+          "response": {
+            "statusCode": 200
+          },
+          "expected": {
+            "outcome": "success",
+            "retryQuota": 500
+          }
+        }
+      ]
+    }
+  ]
+}
