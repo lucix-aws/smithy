@@ -11,6 +11,5 @@ AWS clients provide helper libraries on top of the generated client for tasks th
 
     s3-transfer-manager/index
     cloudfront-signer
-    polly-presigner
     rds-auth-token
     dsql-auth-token
