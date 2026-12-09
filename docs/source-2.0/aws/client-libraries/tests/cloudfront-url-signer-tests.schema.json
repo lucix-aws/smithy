@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CloudFront URL Signer Test Cases",
+  "description": "Each test signs a resource with a key and states the expected URL parameters, cookies or error.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "cloudfront-url-signer",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "input",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+            "description": "Identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "resource": {
+                "type": "string",
+                "description": "URL or wildcard pattern the signature covers."
+              },
+              "keyPairId": {
+                "type": "string"
+              },
+              "privateKeyFile": {
+                "type": "string",
+                "description": "PEM file, beside the suite, holding the signing key."
+              },
+              "expirationDate": {
+                "type": "integer",
+                "description": "Expiry as epoch seconds."
+              },
+              "hashAlgorithm": {
+                "enum": [
+                  "SHA1",
+                  "SHA256"
+                ]
+              },
+              "activeDate": {
+                "type": "integer",
+                "description": "Start of validity as epoch seconds."
+              },
+              "ipRange": {
+                "type": "string",
+                "description": "Source CIDR range the policy allows."
+              }
+            },
+            "required": [
+              "resource",
+              "keyPairId",
+              "privateKeyFile"
+            ],
+            "additionalProperties": false
+          },
+          "expected": {
+            "type": "object",
+            "properties": {
+              "policyJson": {
+                "type": "string"
+              },
+              "queryParams": {
+                "type": "object",
+                "description": "Query parameters of the signed URL.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "signature": {
+                "type": "string"
+              },
+              "signatureAlgorithm": {
+                "enum": [
+                  "RSA-SHA1",
+                  "RSA-SHA256",
+                  "ECDSA-SHA1",
+                  "ECDSA-SHA256"
+                ]
+              },
+              "applyTo": {
+                "type": "string"
+              },
+              "cookies": {
+                "type": "object",
+                "description": "Cookies of a signed cookie set.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "verifyCryptographically": {
+                "type": "boolean"
+              },
+              "error": {
+                "type": "boolean"
+              },
+              "errorContains": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

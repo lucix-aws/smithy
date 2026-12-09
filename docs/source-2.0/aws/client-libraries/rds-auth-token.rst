@@ -122,3 +122,15 @@ An implementation SHOULD pass these checks:
 * The token does not contain a scheme such as ``http://`` or ``https://``.
 
 .. _IAM database authentication: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `rds-auth-token-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/tests/rds-auth-token-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/tests/rds-auth-token-tests.schema.json>`__:
+  Local generation of RDS IAM database authentication tokens with fixed
+  credentials and a fixed signing time. 5 tests.

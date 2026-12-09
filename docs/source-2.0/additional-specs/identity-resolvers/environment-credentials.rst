@@ -56,3 +56,15 @@ Expiration variable
 
 Clients **MUST NOT** implement an environment variable that carries an
 expiration time for the credentials, such as ``{PREFIX}_CREDENTIAL_EXPIRATION``.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `env-credentials-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/env-credentials-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/env-credentials-tests.schema.json>`__:
+  Environment credentials provider cases: required and optional variables, and
+  failure when a required variable is missing. 6 tests.

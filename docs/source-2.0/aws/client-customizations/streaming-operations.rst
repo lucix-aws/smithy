@@ -686,3 +686,22 @@ response that does not have ``Transfer-Encoding: chunked``.
 
 .. _RFC 9112 section 7.1: https://datatracker.ietf.org/doc/html/rfc9112#section-7.1
 .. _RFC 7694: https://datatracker.ietf.org/doc/html/rfc7694
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `streaming-aws-chunked-response-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/streaming-aws-chunked-response-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/streaming-aws-chunked-response-tests.schema.json>`__:
+  Cases for decoding aws-chunked response bodies: valid encodings, malformed
+  encodings, byte-at-a-time delivery and layering with Transfer-Encoding:
+  chunked. 23 tests.
+* `streaming-request-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/streaming-request-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/streaming-request-tests.schema.json>`__:
+  Cases for sending data streams: length headers, aws-chunked and gzip encoding,
+  transfer encoding, chunk sizes, payload signing and stream retries. 38 tests.

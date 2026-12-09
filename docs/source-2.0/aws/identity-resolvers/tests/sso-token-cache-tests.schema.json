@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SSO token provider cached token test cases",
+  "description": "Each test supplies a cached token, the current time and an optional refresh response, and states the returned token, the cache writeback or the error.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "sso-token-cache",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "given",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Kebab-case identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "given": {
+            "type": "object",
+            "required": [
+              "currentTime",
+              "cachedToken"
+            ],
+            "additionalProperties": false,
+            "description": "A valid shared config profile for the SSO token provider is assumed.",
+            "properties": {
+              "currentTime": {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 time the provider treats as now."
+              },
+              "cachedToken": {
+                "$ref": "#/$defs/cachedToken",
+                "description": "Contents of the token file in the SSO cache."
+              },
+              "refreshResponse": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "The sso-oidc CreateToken response to a refresh. Absent when the test expects no refresh request.",
+                "required": [
+                  "tokenType",
+                  "accessToken",
+                  "expiresIn"
+                ],
+                "properties": {
+                  "tokenType": {
+                    "type": "string"
+                  },
+                  "accessToken": {
+                    "type": "string"
+                  },
+                  "expiresIn": {
+                    "type": "integer",
+                    "description": "Lifetime of the new token in seconds."
+                  },
+                  "refreshToken": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "refreshRequested"
+            ],
+            "additionalProperties": false,
+            "minProperties": 2,
+            "properties": {
+              "refreshRequested": {
+                "type": "boolean",
+                "description": "Whether the provider calls CreateToken. True exactly when given.refreshResponse is present."
+              },
+              "token": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "expiration"
+                ],
+                "additionalProperties": false,
+                "description": "The token the provider returns.",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "expiration": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "tokenWriteback": {
+                "$ref": "#/$defs/cachedToken",
+                "description": "The exact contents written to the cached token file after a refresh. Absent when nothing is written."
+              },
+              "exception": {
+                "enum": [
+                  "ExpiredToken",
+                  "InvalidToken"
+                ],
+                "description": "The error category the provider raises. ExpiredToken: the token expired and cannot be refreshed. InvalidToken: the cached token lacks a required field."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cachedToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startUrl": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "accessToken": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "clientSecret": {
+          "type": "string"
+        },
+        "registrationExpiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "refreshToken": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

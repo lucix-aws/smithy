@@ -1,0 +1,28 @@
+{
+  "$schema": "sso-token-location-tests.schema.json",
+  "suite": "sso-token-location",
+  "version": 1,
+  "documentation": "SSO cached token file name cases, derived from the SHA1 hash of the sso-session name. Specified by aws/identity-resolvers/sso.",
+  "tests": [
+    {
+      "id": "basic-name",
+      "documentation": "The cache file for session admin is the SHA1 hex digest of the name.",
+      "given": {
+        "ssoSessionName": "admin"
+      },
+      "expected": {
+        "tokenFileName": "d033e22ae348aeb5660fc2140aec35850c4da997.json"
+      }
+    },
+    {
+      "id": "name-with-dash",
+      "documentation": "The cache file for session dev-scopes is the SHA1 hex digest of the name.",
+      "given": {
+        "ssoSessionName": "dev-scopes"
+      },
+      "expected": {
+        "tokenFileName": "75e4d41276d8bd17f85986fc6cccef29fd725ce3.json"
+      }
+    }
+  ]
+}

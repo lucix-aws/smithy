@@ -1,0 +1,129 @@
+{
+  "$schema": "user-agent-2.1-tests.schema.json",
+  "suite": "user-agent-2.1",
+  "version": 1,
+  "documentation": "Cases for the User-Agent header in the 2.1 format, with the m business metrics section in place of ft and cfg, and for the application ID. Specified by aws/client-customizations/user-agent.",
+  "tests": [
+    {
+      "id": "user-agent-format",
+      "documentation": "A fully configured client sends the required sections in order and the optional sections in any order.",
+      "given": {
+        "os": {
+          "family": "Linux",
+          "version": "5.4.228-131.415.AMZN2.X86_64"
+        },
+        "language": {
+          "name": "{language}",
+          "version": "{version}"
+        },
+        "environmentVariables": {
+          "AWS_EXECUTION_ENV": "lambda",
+          "AWS_SDK_UA_APP_ID": "123456"
+        },
+        "sharedConfigFile": {
+          "retry_mode": "standard"
+        },
+        "businessMetrics": [
+          "A"
+        ],
+        "framework": {
+          "name": "foobar",
+          "version": ""
+        }
+      },
+      "expected": {
+        "requestHeaders": {
+          "user-agent": {
+            "containsInExactOrder": [
+              "aws-sdk-{language}/{version}",
+              "ua/2.1",
+              "os/linux#5.4.228-131.415.AMZN2.X86_64",
+              "lang/{language}#{version}",
+              "exec-env/lambda"
+            ],
+            "containsInAnyOrder": [
+              "app/123456",
+              "m/A",
+              "lib/foobar"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "app-id-from-environment-variable",
+      "documentation": "An application ID in AWS_SDK_UA_APP_ID appears in the app section.",
+      "given": {
+        "environmentVariables": {
+          "AWS_SDK_UA_APP_ID": "123456"
+        }
+      },
+      "expected": {
+        "requestHeaders": {
+          "user-agent": {
+            "contains": [
+              "app/123456"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "app-id-from-shared-config-file",
+      "documentation": "An application ID in sdk_ua_app_id of the shared config file appears in the app section.",
+      "given": {
+        "sharedConfigFile": {
+          "sdk_ua_app_id": "123456"
+        }
+      },
+      "expected": {
+        "requestHeaders": {
+          "user-agent": {
+            "contains": [
+              "app/123456"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "app-id-environment-variable-takes-precedence",
+      "documentation": "The environment variable takes precedence over the shared config file for the application ID.",
+      "given": {
+        "environmentVariables": {
+          "AWS_SDK_UA_APP_ID": "123456"
+        },
+        "sharedConfigFile": {
+          "sdk_ua_app_id": "7891011"
+        }
+      },
+      "expected": {
+        "requestHeaders": {
+          "user-agent": {
+            "contains": [
+              "app/123456"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "app-id-with-invalid-character",
+      "documentation": "An illegal character in the application ID is replaced with a hyphen.",
+      "given": {
+        "environmentVariables": {
+          "AWS_SDK_UA_APP_ID": "1234("
+        }
+      },
+      "expected": {
+        "requestHeaders": {
+          "user-agent": {
+            "contains": [
+              "1234-"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

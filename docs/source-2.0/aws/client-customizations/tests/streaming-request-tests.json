@@ -1,0 +1,702 @@
+{
+  "$schema": "streaming-request-tests.schema.json",
+  "suite": "streaming-request",
+  "version": 1,
+  "documentation": "Cases for sending data streams: length headers, aws-chunked and gzip encoding, transfer encoding, chunk sizes, payload signing and stream retries. Specified by aws/client-customizations/streaming-operations.",
+  "tests": [
+    {
+      "id": "stream-without-traits-is-sent-raw",
+      "category": "length-and-chunking-traits",
+      "documentation": "A stream with neither requiresLength nor awsChunked is sent raw and in its entirety.",
+      "given": {
+        "streaming": true
+      },
+      "expected": {
+        "bodyTransforms": [],
+        "bodySentInEntirety": true
+      }
+    },
+    {
+      "id": "requires-length-sets-content-length",
+      "category": "length-and-chunking-traits",
+      "documentation": "A stream with requiresLength gets a Content-Length header with the stream length, and the length is enforced.",
+      "given": {
+        "requiresLength": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Length": {
+            "lengthOf": "stream"
+          }
+        },
+        "bodyTransforms": [],
+        "lengthEnforcement": {
+          "shorterStream": "error",
+          "longerStream": "truncate"
+        }
+      }
+    },
+    {
+      "id": "requires-length-with-aws-chunked-sets-decoded-length",
+      "category": "length-and-chunking-traits",
+      "documentation": "A stream with requiresLength and awsChunked is aws-chunk encoded, gets x-amz-decoded-content-length and no Content-Length, and the length is enforced.",
+      "given": {
+        "requiresLength": true,
+        "awsChunked": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "x-amz-decoded-content-length": {
+            "lengthOf": "stream"
+          }
+        },
+        "absentRequestHeaders": [
+          "Content-Length"
+        ],
+        "bodyTransforms": [
+          "aws-chunked"
+        ],
+        "lengthEnforcement": {
+          "shorterStream": "error",
+          "longerStream": "truncate"
+        }
+      }
+    },
+    {
+      "id": "stream-of-unknown-length-uses-transfer-encoding-chunked",
+      "category": "transfer-encoding",
+      "documentation": "A stream with neither trait and no available length is sent with Transfer-Encoding: chunked and without aws-chunked.",
+      "given": {
+        "httpVersion": "1.1",
+        "lengthAvailable": false
+      },
+      "expected": {
+        "bodyTransforms": [],
+        "transferEncodingChunked": true
+      }
+    },
+    {
+      "id": "requires-length-with-known-length-uses-content-length",
+      "category": "transfer-encoding",
+      "documentation": "A requiresLength stream whose length is available gets a Content-Length header and no Transfer-Encoding: chunked.",
+      "given": {
+        "requiresLength": true,
+        "httpVersion": "1.1",
+        "lengthAvailable": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Length": {
+            "lengthOf": "stream"
+          }
+        },
+        "bodyTransforms": [],
+        "transferEncodingChunked": false
+      }
+    },
+    {
+      "id": "requires-length-without-available-length-fails",
+      "category": "transfer-encoding",
+      "documentation": "A requiresLength stream whose length is not available fails the operation.",
+      "given": {
+        "requiresLength": true,
+        "httpVersion": "1.1",
+        "lengthAvailable": false
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "requires-length-with-aws-chunked-uses-transfer-encoding-chunked",
+      "category": "transfer-encoding",
+      "documentation": "A stream with requiresLength and awsChunked over HTTP/1.1 is aws-chunk encoded and sent with Transfer-Encoding: chunked.",
+      "given": {
+        "requiresLength": true,
+        "awsChunked": true,
+        "httpVersion": "1.1"
+      },
+      "expected": {
+        "bodyTransforms": [
+          "aws-chunked"
+        ],
+        "transferEncodingChunked": true
+      }
+    },
+    {
+      "id": "modeled-input-without-length-or-checksum-uses-aws-chunked",
+      "category": "modeled-inputs",
+      "documentation": "Without a modeled Content-Length or checksum, the client aws-chunk encodes the stream and sends it with Transfer-Encoding: chunked.",
+      "given": {
+        "requiresLength": true,
+        "awsChunked": true,
+        "httpVersion": "1.1"
+      },
+      "expected": {
+        "bodyTransforms": [
+          "aws-chunked"
+        ],
+        "transferEncodingChunked": true
+      }
+    },
+    {
+      "id": "modeled-content-length-without-checksum-uses-aws-chunked",
+      "category": "modeled-inputs",
+      "documentation": "With a modeled Content-Length and no checksum, the client aws-chunk encodes the stream and sends it with Transfer-Encoding: chunked.",
+      "given": {
+        "requiresLength": true,
+        "awsChunked": true,
+        "httpVersion": "1.1",
+        "modeledInput": {
+          "contentLength": 1000
+        }
+      },
+      "expected": {
+        "bodyTransforms": [
+          "aws-chunked"
+        ],
+        "transferEncodingChunked": true
+      }
+    },
+    {
+      "id": "modeled-content-length-and-checksum-skip-aws-chunked",
+      "category": "modeled-inputs",
+      "documentation": "With a modeled Content-Length and a modeled checksum, the trailer values are known in advance, so the client sends neither aws-chunked nor Transfer-Encoding: chunked.",
+      "given": {
+        "requiresLength": true,
+        "awsChunked": true,
+        "httpVersion": "1.1",
+        "modeledInput": {
+          "contentLength": 1000,
+          "checksumCRC32": "AAAAAA=="
+        }
+      },
+      "expected": {
+        "bodyTransforms": [],
+        "transferEncodingChunked": false
+      }
+    },
+    {
+      "id": "stream-with-fewer-bytes-than-content-length-fails",
+      "category": "snapshot-consistency",
+      "documentation": "A stream that yields 500 bytes for a call-time length of 1000 bytes fails the operation.",
+      "given": {
+        "requiresLength": true,
+        "lengthAtCallTimeBytes": 1000,
+        "streamBytes": 500
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "stream-with-more-bytes-than-content-length-is-truncated",
+      "category": "snapshot-consistency",
+      "documentation": "A stream that yields 1500 bytes for a call-time length of 1000 bytes is truncated to 1000 bytes.",
+      "given": {
+        "requiresLength": true,
+        "lengthAtCallTimeBytes": 1000,
+        "streamBytes": 1500
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Length": "1000"
+        },
+        "bytesSent": 1000
+      }
+    },
+    {
+      "id": "modeled-content-length-is-not-recalculated",
+      "category": "snapshot-consistency",
+      "documentation": "A modeled Content-Length of 1000 is used as given even though calculating the stream length would yield 1200.",
+      "given": {
+        "requiresLength": true,
+        "modeledInput": {
+          "contentLength": 1000
+        },
+        "lengthAtCallTimeBytes": 1200,
+        "streamBytes": 1200
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Length": "1000"
+        },
+        "bytesSent": 1000
+      }
+    },
+    {
+      "id": "gzip-then-aws-chunked-with-required-length",
+      "category": "content-encoding",
+      "documentation": "With gzip, awsChunked and requiresLength, the body is compressed first and then aws-chunk encoded, and x-amz-decoded-content-length is the original size.",
+      "given": {
+        "awsChunked": true,
+        "requestCompression": "gzip",
+        "requiresLength": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Encoding": "gzip,aws-chunked",
+          "x-amz-decoded-content-length": {
+            "lengthOf": "stream"
+          }
+        },
+        "bodyTransforms": [
+          "gzip",
+          "aws-chunked"
+        ]
+      }
+    },
+    {
+      "id": "gzip-then-aws-chunked-without-required-length",
+      "category": "content-encoding",
+      "documentation": "With gzip and awsChunked and no requiresLength, the body is compressed first and then aws-chunk encoded, and no content length header is required.",
+      "given": {
+        "awsChunked": true,
+        "requestCompression": "gzip"
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Encoding": "gzip,aws-chunked"
+        },
+        "bodyTransforms": [
+          "gzip",
+          "aws-chunked"
+        ]
+      }
+    },
+    {
+      "id": "gzip-with-required-length",
+      "category": "content-encoding",
+      "documentation": "With gzip and requiresLength and no awsChunked, the body is compressed and Content-Length is the compressed length.",
+      "given": {
+        "requestCompression": "gzip",
+        "requiresLength": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Encoding": "gzip",
+          "Content-Length": {
+            "lengthOf": "compressedStream"
+          }
+        },
+        "bodyTransforms": [
+          "gzip"
+        ]
+      }
+    },
+    {
+      "id": "gzip-without-required-length",
+      "category": "content-encoding",
+      "documentation": "With gzip and neither awsChunked nor requiresLength, the body is compressed and no content length header is required.",
+      "given": {
+        "requestCompression": "gzip"
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Encoding": "gzip"
+        },
+        "bodyTransforms": [
+          "gzip"
+        ]
+      }
+    },
+    {
+      "id": "aws-chunked-with-required-length-and-no-gzip",
+      "category": "content-encoding",
+      "documentation": "With awsChunked and requiresLength and no gzip, the body is aws-chunk encoded and x-amz-decoded-content-length is the original size.",
+      "given": {
+        "awsChunked": true,
+        "requiresLength": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Encoding": "aws-chunked",
+          "x-amz-decoded-content-length": {
+            "lengthOf": "stream"
+          }
+        },
+        "bodyTransforms": [
+          "aws-chunked"
+        ]
+      }
+    },
+    {
+      "id": "no-encoding-with-required-length",
+      "category": "content-encoding",
+      "documentation": "With requiresLength and no encoding, the body is sent raw, Content-Length is the data length and there is no Content-Encoding header.",
+      "given": {
+        "requiresLength": true
+      },
+      "expected": {
+        "requestHeaders": {
+          "Content-Length": {
+            "lengthOf": "stream"
+          }
+        },
+        "absentRequestHeaders": [
+          "Content-Encoding"
+        ],
+        "bodyTransforms": []
+      }
+    },
+    {
+      "id": "single-chunk-smaller-than-8-kb",
+      "category": "chunk-size",
+      "documentation": "A stream under 8 KB is sent as one chunk that is smaller than 8 KB.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 1000,
+          "chunkSizeBytes": 1000
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 1000,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "single-chunk-of-8-kb",
+      "category": "chunk-size",
+      "documentation": "A stream of 8 KB with an 8 KB chunk size is sent as one chunk of the minimum size.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 8192,
+          "chunkSizeBytes": 8192
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 8192,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "single-chunk-of-64-kb",
+      "category": "chunk-size",
+      "documentation": "A stream of 64 KB with a 64 KB chunk size is sent as one chunk of the recommended size.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 65536,
+          "chunkSizeBytes": 65536
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 65536,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "two-chunks-for-100-kb",
+      "category": "chunk-size",
+      "documentation": "A stream of 100 KB with a 64 KB chunk size is sent as a 64 KB chunk and a final 36 KB chunk.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 102400,
+          "chunkSizeBytes": 65536
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 65536,
+            "count": 1
+          },
+          {
+            "sizeBytes": 36864,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "three-chunks-for-150-kb",
+      "category": "chunk-size",
+      "documentation": "A stream of 150 KB with a 64 KB chunk size is sent as two 64 KB chunks and a final 22 KB chunk.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 153600,
+          "chunkSizeBytes": 65536
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 65536,
+            "count": 2
+          },
+          {
+            "sizeBytes": 22528,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "chunk-size-below-8-kb-is-invalid",
+      "category": "chunk-size",
+      "documentation": "A chunk size below 8 KB that makes a non-final chunk smaller than 8 KB is invalid and fails the operation.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 102400,
+          "chunkSizeBytes": 4096
+        }
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "sixteen-chunks-for-1-mb",
+      "category": "chunk-size",
+      "documentation": "A stream of 1 MB with a 64 KB chunk size is sent as 15 chunks of 64 KB and a final chunk with the remaining bytes.",
+      "given": {
+        "awsChunked": true,
+        "chunking": {
+          "totalSizeBytes": 1048576,
+          "chunkSizeBytes": 65536
+        }
+      },
+      "expected": {
+        "chunks": [
+          {
+            "sizeBytes": 65536,
+            "count": 15
+          },
+          {
+            "sizeBytes": 65536,
+            "count": 1
+          }
+        ],
+        "terminatingChunk": true,
+        "checksumTrailer": true
+      }
+    },
+    {
+      "id": "aws-chunked-unsigned-payload-over-tls",
+      "category": "payload-signing",
+      "documentation": "An aws-chunked stream with an unsigned payload over TLS signs only the headers and needs no chunk signatures.",
+      "given": {
+        "awsChunked": true,
+        "unsignedPayload": true,
+        "tls": true
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "STREAMING-UNSIGNED-PAYLOAD-TRAILER",
+          "signature": "headers-only",
+          "chunkSignatures": "not-required"
+        }
+      }
+    },
+    {
+      "id": "aws-chunked-signed-payload-over-tls",
+      "category": "payload-signing",
+      "documentation": "An aws-chunked stream with a signed payload over TLS signs the headers and each chunk.",
+      "given": {
+        "awsChunked": true,
+        "tls": true
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER",
+          "signature": "headers-and-chunk-signatures",
+          "chunkSignatures": "required"
+        }
+      }
+    },
+    {
+      "id": "aws-chunked-unsigned-payload-without-tls",
+      "category": "payload-signing",
+      "documentation": "An aws-chunked stream with an unsigned payload and no TLS signs the headers and each chunk, because unsigned streaming requires TLS.",
+      "given": {
+        "awsChunked": true,
+        "unsignedPayload": true,
+        "tls": false
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER",
+          "signature": "headers-and-chunk-signatures",
+          "chunkSignatures": "required"
+        }
+      }
+    },
+    {
+      "id": "unsigned-payload-without-aws-chunked",
+      "category": "payload-signing",
+      "documentation": "A stream with an unsigned payload and no aws-chunked encoding sends UNSIGNED-PAYLOAD and signs only the headers.",
+      "given": {
+        "unsignedPayload": true,
+        "tls": true
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "UNSIGNED-PAYLOAD",
+          "signature": "headers-only",
+          "chunkSignatures": "not-applicable"
+        }
+      }
+    },
+    {
+      "id": "signed-payload-without-aws-chunked",
+      "category": "payload-signing",
+      "documentation": "A stream with a signed payload and no aws-chunked encoding signs the headers and the payload hash.",
+      "given": {
+        "tls": true
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "PAYLOAD-SHA256",
+          "signature": "headers-and-payload-hash",
+          "chunkSignatures": "not-applicable"
+        }
+      }
+    },
+    {
+      "id": "non-streaming-signed-payload-without-tls",
+      "category": "payload-signing",
+      "documentation": "A non-streaming operation with a signed payload and no TLS signs the headers and the payload hash.",
+      "given": {
+        "streaming": false,
+        "tls": false
+      },
+      "expected": {
+        "signing": {
+          "xAmzContentSha256": "PAYLOAD-SHA256",
+          "signature": "headers-and-payload-hash",
+          "chunkSignatures": "not-applicable"
+        }
+      }
+    },
+    {
+      "id": "seekable-fully-consumed-stream-is-retried-with-same-checksum",
+      "category": "stream-retry",
+      "documentation": "A seekable stream that the client fully sent is rewound and retried, and the checksum computed from the full stream is reused.",
+      "given": {
+        "stream": {
+          "seekable": true,
+          "consumption": "full"
+        },
+        "failure": "retryable-service-error-after-full-send",
+        "nextAttemptSucceeds": true
+      },
+      "expected": {
+        "retry": "required",
+        "streamSeekedToStart": true,
+        "checksum": "reused",
+        "result": "success"
+      }
+    },
+    {
+      "id": "seekable-partially-consumed-stream-is-retried-with-new-checksum",
+      "category": "stream-retry",
+      "documentation": "A seekable stream that failed mid-transfer is rewound and retried, and the checksum is computed again from the full stream.",
+      "given": {
+        "stream": {
+          "seekable": true,
+          "consumption": "partial"
+        },
+        "failure": "network-failure-mid-transfer",
+        "nextAttemptSucceeds": true
+      },
+      "expected": {
+        "retry": "required",
+        "streamSeekedToStart": true,
+        "checksum": "recomputed",
+        "result": "success"
+      }
+    },
+    {
+      "id": "seekable-unconsumed-stream-is-retried",
+      "category": "stream-retry",
+      "documentation": "A seekable stream that the client had not read is rewound and retried.",
+      "given": {
+        "stream": {
+          "seekable": true,
+          "consumption": "unconsumed"
+        },
+        "failure": "retryable-error-before-send",
+        "nextAttemptSucceeds": true
+      },
+      "expected": {
+        "retry": "required",
+        "streamSeekedToStart": true,
+        "result": "success"
+      }
+    },
+    {
+      "id": "non-seekable-partially-consumed-stream-is-not-retried",
+      "category": "stream-retry",
+      "documentation": "A non-seekable stream that failed mid-transfer is not retried and the original error is returned.",
+      "given": {
+        "stream": {
+          "seekable": false,
+          "consumption": "partial"
+        },
+        "failure": "network-failure-mid-transfer"
+      },
+      "expected": {
+        "retry": "forbidden",
+        "result": "original-error"
+      }
+    },
+    {
+      "id": "non-seekable-fully-consumed-stream-is-not-retried",
+      "category": "stream-retry",
+      "documentation": "A non-seekable stream that the client fully sent is not retried and the original error is returned.",
+      "given": {
+        "stream": {
+          "seekable": false,
+          "consumption": "full"
+        },
+        "failure": "retryable-service-error-after-full-send"
+      },
+      "expected": {
+        "retry": "forbidden",
+        "result": "original-error"
+      }
+    },
+    {
+      "id": "non-seekable-unconsumed-stream-may-be-retried",
+      "category": "stream-retry",
+      "documentation": "A non-seekable stream from which the client had read nothing may be retried.",
+      "given": {
+        "stream": {
+          "seekable": false,
+          "consumption": "unconsumed"
+        },
+        "failure": "retryable-error-before-send"
+      },
+      "expected": {
+        "retry": "optional"
+      }
+    }
+  ]
+}

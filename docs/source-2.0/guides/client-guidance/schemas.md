@@ -852,3 +852,9 @@ Add these scenarios:
   with two different protocols against a service that supports both.
 - Serialize and deserialize recursive shapes, which produce recursive schemas.
   Several protocol test suites already include recursive structures.
+
+## Test cases
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an `id` and a `documentation` sentence.
+
+* [new-document-type-test-cases.json](https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/guides/client-guidance/tests/new-document-type-test-cases.json) and its [schema](https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/guides/client-guidance/tests/new-document-type-test-cases.schema.json): Serialization cases for document types and type registries. 6 tests.

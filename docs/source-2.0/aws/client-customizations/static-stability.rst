@@ -74,3 +74,15 @@ stability, and when the next refresh is attempted. Suggested wording:
     again in <n> minutes.
 
 ``<n>`` is the number of minutes until the next refresh.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `static-stability-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/static-stability-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/static-stability-tests.schema.json>`__:
+  Cases for using IMDS credentials after their Expiration time, refresh failures
+  and logging. 6 tests.

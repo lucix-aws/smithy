@@ -774,3 +774,22 @@ A client that reports feature identifiers in the :ref:`user agent
 <aws-client-customizations-user-agent>` SHOULD report ``RETRY_MODE_LEGACY``,
 ``RETRY_MODE_STANDARD``, or ``RETRY_MODE_ADAPTIVE`` for an operation that
 uses that retry mode.
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `retry-adaptive-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-adaptive-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-adaptive-tests.schema.json>`__:
+  Adaptive retry mode cases for the CUBIC rate calculations and the client
+  sending rate. 3 tests.
+* `retry-standard-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-standard-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-standard-tests.schema.json>`__:
+  Standard retry mode cases: attempt limits, retry quota, exponential backoff,
+  throttling, long-polling operations and the x-amz-retry-after header. 20
+  tests.

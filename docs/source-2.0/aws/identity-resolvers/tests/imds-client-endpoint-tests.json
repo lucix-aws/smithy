@@ -1,0 +1,154 @@
+{
+  "$schema": "imds-client-endpoint-tests.schema.json",
+  "suite": "imds-client-endpoint-resolution",
+  "version": 1,
+  "documentation": "IMDS client endpoint mode and endpoint resolution cases across client options, environment variables, and the config file. Specified by aws/identity-resolvers/imds.",
+  "tests": [
+    {
+      "id": "endpoint-mode-all-unspecified",
+      "documentation": "With no endpoint mode configured anywhere the mode is IPv4.",
+      "given": {
+        "env": {}
+      },
+      "expected": {
+        "endpointMode": "IPv4"
+      }
+    },
+    {
+      "id": "endpoint-mode-client-ipv4-overrides-env-and-config",
+      "documentation": "A client endpoint mode of IPv4 wins over IPv6 in the environment and config file.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv4"
+        },
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE": "IPv6"
+        },
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv6\n"
+      },
+      "expected": {
+        "endpointMode": "IPv4"
+      }
+    },
+    {
+      "id": "endpoint-mode-client-ipv6-overrides-env-and-config",
+      "documentation": "A client endpoint mode of IPv6 wins over IPv4 in the environment and config file.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv6"
+        },
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE": "IPv4"
+        },
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv4\n"
+      },
+      "expected": {
+        "endpointMode": "IPv6"
+      }
+    },
+    {
+      "id": "endpoint-mode-env-ipv4-overrides-config",
+      "documentation": "An IPv4 endpoint mode in the environment wins over IPv6 in the config file when the client sets none.",
+      "given": {
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE": "IPv4"
+        },
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv6\n"
+      },
+      "expected": {
+        "endpointMode": "IPv4"
+      }
+    },
+    {
+      "id": "endpoint-mode-env-ipv6-overrides-config",
+      "documentation": "An IPv6 endpoint mode in the environment wins over IPv4 in the config file when the client sets none.",
+      "given": {
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE": "IPv6"
+        },
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv4\n"
+      },
+      "expected": {
+        "endpointMode": "IPv6"
+      }
+    },
+    {
+      "id": "endpoint-mode-config-ipv4",
+      "documentation": "An IPv4 endpoint mode in the config file applies when nothing else is set.",
+      "given": {
+        "env": {},
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv4\n"
+      },
+      "expected": {
+        "endpointMode": "IPv4"
+      }
+    },
+    {
+      "id": "endpoint-mode-config-ipv6",
+      "documentation": "An IPv6 endpoint mode in the config file applies when nothing else is set.",
+      "given": {
+        "env": {},
+        "configFile": "[default]\nec2_metadata_service_endpoint_mode = IPv6\n"
+      },
+      "expected": {
+        "endpointMode": "IPv6"
+      }
+    },
+    {
+      "id": "endpoint-ipv4-mode-default",
+      "documentation": "Endpoint mode IPv4 with no endpoint configured resolves to the IPv4 link-local address.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv4"
+        },
+        "env": {}
+      },
+      "expected": {
+        "endpoint": "http://169.254.169.254"
+      }
+    },
+    {
+      "id": "endpoint-ipv6-mode-default",
+      "documentation": "Endpoint mode IPv6 with no endpoint configured resolves to the IPv6 link-local address.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv6"
+        },
+        "env": {}
+      },
+      "expected": {
+        "endpoint": "http://[fd00:ec2::254]"
+      }
+    },
+    {
+      "id": "endpoint-env-overrides-mode-and-config",
+      "documentation": "An endpoint in the environment wins over the endpoint mode and the config file endpoint.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv6"
+        },
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT": "http://169.254.169.200"
+        },
+        "configFile": "[default]\nec2_metadata_service_endpoint = http://[fd00:ec2::200]\n"
+      },
+      "expected": {
+        "endpoint": "http://169.254.169.200"
+      }
+    },
+    {
+      "id": "endpoint-config-overrides-mode",
+      "documentation": "An endpoint in the config file wins over the endpoint mode when no environment endpoint is set.",
+      "given": {
+        "clientConfig": {
+          "endpointMode": "IPv4"
+        },
+        "env": {},
+        "configFile": "[default]\nec2_metadata_service_endpoint = http://[fd00:ec2::200]\n"
+      },
+      "expected": {
+        "endpoint": "http://[fd00:ec2::200]"
+      }
+    }
+  ]
+}

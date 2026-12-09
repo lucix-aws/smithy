@@ -186,3 +186,21 @@ the resolver accepts are reserved for container compute environments.
 
 Credentials from this resolver expire. Clients cache and refresh them as
 described in :ref:`sigv4-identity-resolvers-refresh`.
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `http-credentials-request-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/http-credentials-request-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/http-credentials-request-tests.schema.json>`__:
+  HTTP credentials provider request construction cases: URI resolution, host
+  validation, and the Authorization header. 11 tests.
+* `http-credentials-response-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/http-credentials-response-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/http-credentials-response-tests.schema.json>`__:
+  HTTP credentials provider response handling cases: success deserialization and
+  error responses. 5 tests.

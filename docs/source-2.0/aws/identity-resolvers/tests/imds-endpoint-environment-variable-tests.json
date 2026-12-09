@@ -1,0 +1,90 @@
+{
+  "$schema": "imds-endpoint-environment-variable-tests.schema.json",
+  "suite": "imds-endpoint-environment-variable",
+  "version": 1,
+  "documentation": "IMDS endpoint override cases for AWS_EC2_METADATA_SERVICE_ENDPOINT: configured endpoint, default endpoint, unreachable endpoint, and an endpoint that does not serve IMDS. Specified by aws/identity-resolvers/imds.",
+  "tests": [
+    {
+      "id": "configured-ipv6-endpoint",
+      "documentation": "A configured IPv6 endpoint is used and metadata requests succeed with 200.",
+      "given": {
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT": "http://fe80:ec2::254"
+        },
+        "mockImds": {
+          "listensAt": [
+            "http://fe80:ec2::254",
+            "http://169.254.169.254"
+          ],
+          "status": 200
+        }
+      },
+      "expected": {
+        "endpointUsed": "http://fe80:ec2::254",
+        "connection": "connected",
+        "responseStatus": 200
+      }
+    },
+    {
+      "id": "environment-variable-not-set",
+      "documentation": "Without the environment variable the client uses the default IPv4 endpoint and metadata requests succeed with 200.",
+      "given": {
+        "env": {},
+        "mockImds": {
+          "listensAt": [
+            "http://fe80:ec2::254",
+            "http://169.254.169.254"
+          ],
+          "status": 200
+        }
+      },
+      "expected": {
+        "endpointUsed": "http://169.254.169.254",
+        "connection": "connected",
+        "responseStatus": 200
+      }
+    },
+    {
+      "id": "invalid-endpoint",
+      "documentation": "An endpoint that cannot be connected to is used as configured and the connection error is reported as an invalid endpoint.",
+      "given": {
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT": "http://invalid:endpoint"
+        },
+        "mockImds": {
+          "listensAt": [
+            "http://fe80:ec2::254",
+            "http://169.254.169.254"
+          ],
+          "status": 200
+        }
+      },
+      "expected": {
+        "endpointUsed": "http://invalid:endpoint",
+        "connection": "failed",
+        "errorReported": "invalid-endpoint"
+      }
+    },
+    {
+      "id": "imds-not-allocated-at-endpoint",
+      "documentation": "An endpoint that accepts connections but does not serve IMDS returns a non-200 status that is reported as an error.",
+      "given": {
+        "env": {
+          "AWS_EC2_METADATA_SERVICE_ENDPOINT": "http://fe80:ec2::000"
+        },
+        "mockImds": {
+          "listensAt": [
+            "http://fe80:ec2::000"
+          ],
+          "status": 404
+        }
+      },
+      "expected": {
+        "endpointUsed": "http://fe80:ec2::000",
+        "connection": "connected",
+        "responseStatus": 404,
+        "errorReported": "unexpected-status-code"
+      }
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "$schema": "web-identity-tests.schema.json",
+  "suite": "web-identity-credentials",
+  "version": 1,
+  "documentation": "Web identity credentials provider cases: configuration sources and precedence, retry behavior, and session name generation. Specified by aws/identity-resolvers/web-identity.",
+  "tests": [
+    {
+      "id": "values-in-environment-variables",
+      "documentation": "The token file, role ARN and session name are read from environment variables.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token",
+          "AWS_ROLE_ARN": "some-arn",
+          "AWS_ROLE_SESSION_NAME": "some-session-name"
+        },
+        "files": {
+          "/some/path/to/test-token": "test-token-contents"
+        }
+      },
+      "expected": {
+        "stsCalls": [
+          {
+            "roleArn": "some-arn",
+            "webIdentityToken": "test-token-contents",
+            "roleSessionName": "some-session-name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "values-in-shared-config-file",
+      "documentation": "The token file, role ARN and session name are read from the active profile when the environment sets none.",
+      "given": {
+        "env": {},
+        "activeProfile": "some-profile",
+        "configFile": "[profile some-profile]\nweb_identity_token_file=/some/path/to/test-token\nrole_arn=some-arn\nrole_session_name=some-session-name\n",
+        "files": {
+          "/some/path/to/test-token": "test-token-contents"
+        }
+      },
+      "expected": {
+        "stsCalls": [
+          {
+            "roleArn": "some-arn",
+            "webIdentityToken": "test-token-contents",
+            "roleSessionName": "some-session-name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "environment-overrides-shared-config-file",
+      "documentation": "Values in the environment win over values in the shared config file.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token-1",
+          "AWS_ROLE_ARN": "some-arn-1",
+          "AWS_ROLE_SESSION_NAME": "some-session-name-1"
+        },
+        "activeProfile": "some-profile",
+        "configFile": "[profile some-profile]\nweb_identity_token_file=/some/path/to/test-token-2\nrole_arn=some-arn-2\nrole_session_name=some-session-name-2\n",
+        "files": {
+          "/some/path/to/test-token-1": "test-token-contents-1",
+          "/some/path/to/test-token-2": "test-token-contents-2"
+        }
+      },
+      "expected": {
+        "stsCalls": [
+          {
+            "roleArn": "some-arn-1",
+            "webIdentityToken": "test-token-contents-1",
+            "roleSessionName": "some-session-name-1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "token-file-does-not-exist",
+      "documentation": "A missing token file is retried, so the provider attempts to load it exactly as many times as the retry strategy allows.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token",
+          "AWS_ROLE_ARN": "some-arn"
+        },
+        "files": {}
+      },
+      "expected": {
+        "tokenFileReads": "retry-strategy-maximum"
+      }
+    },
+    {
+      "id": "sts-expired-token-every-request",
+      "documentation": "STS ExpiredToken on every request is retried, so the provider calls AssumeRoleWithWebIdentity exactly as many times as the retry strategy allows.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token",
+          "AWS_ROLE_ARN": "some-arn"
+        },
+        "files": {
+          "/some/path/to/test-token": "test-token-contents"
+        },
+        "stsError": "ExpiredToken"
+      },
+      "expected": {
+        "stsCallCount": "retry-strategy-maximum"
+      }
+    },
+    {
+      "id": "sts-idp-communication-error-every-request",
+      "documentation": "STS IDPCommunicationError on every request is retried, so the provider calls AssumeRoleWithWebIdentity exactly as many times as the retry strategy allows.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token",
+          "AWS_ROLE_ARN": "some-arn"
+        },
+        "files": {
+          "/some/path/to/test-token": "test-token-contents"
+        },
+        "stsError": "IDPCommunicationError"
+      },
+      "expected": {
+        "stsCallCount": "retry-strategy-maximum"
+      }
+    },
+    {
+      "id": "session-name-generated-and-shared",
+      "documentation": "Without a session name, two provider instances in one process send the same generated name that satisfies the STS constraints.",
+      "given": {
+        "env": {
+          "AWS_WEB_IDENTITY_TOKEN_FILE": "/some/path/to/test-token",
+          "AWS_ROLE_ARN": "some-arn"
+        },
+        "files": {
+          "/some/path/to/test-token": "test-token-contents"
+        },
+        "providerInstances": 2
+      },
+      "expected": {
+        "stsCalls": [
+          {
+            "roleArn": "some-arn",
+            "webIdentityToken": "test-token-contents",
+            "roleSessionName": {
+              "generated": true
+            }
+          },
+          {
+            "roleArn": "some-arn",
+            "webIdentityToken": "test-token-contents",
+            "roleSessionName": {
+              "generated": true
+            }
+          }
+        ],
+        "generatedSessionName": {
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[\\w+=,.@-]*$",
+          "equalAcrossProviderInstances": true
+        }
+      }
+    }
+  ]
+}

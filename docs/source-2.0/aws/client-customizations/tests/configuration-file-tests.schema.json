@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuration file test cases",
+  "description": "Each test writes the given configuration and credentials files, loads them, and states the profiles, sso-session sections and services sections that result, or that parsing fails.",
+  "type": "object",
+  "required": ["suite", "version", "documentation", "tests"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "configuration-file",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "documentation", "given", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Kebab-case identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "given": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "description": "Files on disk. A file that is not present is absent, which a client treats as empty.",
+            "properties": {
+              "configurationFile": {
+                "type": "string",
+                "description": "Exact text of the configuration file. Lines are separated by `\\n`."
+              },
+              "credentialsFile": {
+                "type": "string",
+                "description": "Exact text of the credentials file. Lines are separated by `\\n`."
+              }
+            }
+          },
+          "expected": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["result", "profiles"],
+                "additionalProperties": false,
+                "description": "Parsing succeeds. The test lists every profile and section that remains after parsing and merging both files. A section that is not listed is absent.",
+                "properties": {
+                  "result": { "const": "parsed" },
+                  "profiles": {
+                    "$ref": "#/$defs/sections",
+                    "description": "Profiles by name."
+                  },
+                  "ssoSessions": {
+                    "$ref": "#/$defs/sections",
+                    "description": "sso-session sections by session name. Absent means none."
+                  },
+                  "services": {
+                    "$ref": "#/$defs/sections",
+                    "description": "services sections by name. Absent means none."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["result"],
+                "additionalProperties": false,
+                "description": "Parsing fails immediately.",
+                "properties": {
+                  "result": { "const": "error" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sections": {
+      "type": "object",
+      "description": "Sections by name. Each section maps lower-cased property keys to values.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Properties of one section.",
+        "additionalProperties": {
+          "oneOf": [
+            { "type": "string", "description": "Property value. A continuation line appears as `\\n` followed by the continued text." },
+            {
+              "type": "object",
+              "description": "Sub-properties of a property that has an empty value.",
+              "additionalProperties": { "type": "string" }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

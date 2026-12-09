@@ -1,0 +1,100 @@
+{
+  "$schema": "s3-200-error-tests.schema.json",
+  "suite": "s3-200-error",
+  "version": 1,
+  "documentation": "Handling of S3 responses that carry an Error document in the body of a 2xx reply, and of responses that must not be treated that way. Specified by aws/customizations/s3-customizations (S3 Errors in 200 Responses).",
+  "tests": [
+    {
+      "id": "internal-error-in-200-response",
+      "documentation": "A 200 response whose root element is Error with code InternalError is handled as a generic 5xx error.",
+      "given": {
+        "operation": "CompleteMultipartUpload",
+        "response": {
+          "status": 200,
+          "headers": {
+            "x-amz-id-2": "Uuag1LuByRx9e6j5Onimru9pO4ZVKnJ2Qz7/C1NPcfTWAtRPfTaOFg==",
+            "x-amz-request-id": "656c76696e6727732072657175657374",
+            "Date": "Mon, 1 Nov 2010 20:34:56 GMT",
+            "Connection": "close",
+            "Server": "AmazonS3"
+          },
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<Error>\n <Code>InternalError</Code>\n <Message>We encountered an internal error. Please try again.</Message>\n <RequestId>656c76696e6727732072657175657374</RequestId>\n <HostId>Uuag1LuByRx9e6j5Onimru9pO4ZVKnJ2Qz7/C1NPcfTWAtRPfTaOFg==</HostId>\n</Error>"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "error": {
+          "treatedAs": "generic-5xx",
+          "code": "InternalError",
+          "message": "We encountered an internal error. Please try again.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "slow-down-in-200-response-to-delete-objects",
+      "documentation": "A 200 response to DeleteObjects whose root element is Error with code SlowDown is handled as a generic 5xx error instead of a DeleteResult.",
+      "given": {
+        "operation": "DeleteObjects",
+        "response": {
+          "status": 200,
+          "body": "<Error>\n  <Code>SlowDown</Code>\n  <Message>Please reduce your request rate.</Message>\n</Error>"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "error": {
+          "treatedAs": "generic-5xx",
+          "code": "SlowDown",
+          "message": "Please reduce your request rate.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "error-element-below-root-in-delete-result",
+      "documentation": "A 200 response to DeleteObjects with an Error element below the DeleteResult root is deserialized as modeled output and raises no error.",
+      "given": {
+        "operation": "DeleteObjects",
+        "response": {
+          "status": 200,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DeleteResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">\n <Deleted>\n   <Key>sample1.txt</Key>\n </Deleted>\n <Error>\n  <Key>sample2.txt</Key>\n  <Code>AccessDenied</Code>\n  <Message>Access Denied</Message>\n </Error>\n</DeleteResult>"
+        }
+      },
+      "expected": {
+        "outcome": "success",
+        "output": {
+          "Deleted": [
+            {
+              "Key": "sample1.txt"
+            }
+          ],
+          "Errors": [
+            {
+              "Key": "sample2.txt",
+              "Code": "AccessDenied",
+              "Message": "Access Denied"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "error-body-in-206-get-object-response",
+      "documentation": "A 206 response to GetObject whose body is an Error document is returned as object data and raises no error.",
+      "given": {
+        "operation": "GetObject",
+        "response": {
+          "status": 206,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error>\n    <Code>ExpiredToken</Code>\n    <Message>The provided token has expired.</Message>\n</Error>"
+        }
+      },
+      "expected": {
+        "outcome": "success",
+        "output": {
+          "Body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error>\n    <Code>ExpiredToken</Code>\n    <Message>The provided token has expired.</Message>\n</Error>"
+        }
+      }
+    }
+  ]
+}

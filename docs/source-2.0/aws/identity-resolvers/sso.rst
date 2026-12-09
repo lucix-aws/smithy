@@ -588,3 +588,27 @@ and process resolvers. See
 If a client supports the SSO credential resolver, it MUST support a profile that
 uses the resolver as the ``source_profile`` of an
 :ref:`assume role <aws-identity-resolvers-assume-role>` profile.
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `sso-token-cache-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-cache-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-cache-tests.schema.json>`__:
+  SSO token provider cases for cached token validation, expiry and refresh. 8
+  tests.
+* `sso-token-location-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-location-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-location-tests.schema.json>`__:
+  SSO cached token file name cases, derived from the SHA1 hash of the
+  sso-session name. 2 tests.
+* `sso-token-profile-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-profile-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/sso-token-profile-tests.schema.json>`__:
+  SSO token provider cases for shared config profiles and sso-session sections.
+  6 tests.

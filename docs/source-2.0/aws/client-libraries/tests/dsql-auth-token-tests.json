@@ -1,0 +1,150 @@
+{
+  "$schema": "dsql-auth-token-tests.schema.json",
+  "suite": "dsql-auth-token",
+  "version": 1,
+  "documentation": "Local generation of Aurora DSQL auth tokens for DbConnect and DbConnectAdmin with fixed credentials and a fixed signing time. Specified by aws/client-libraries/dsql-auth-token.",
+  "tests": [
+    {
+      "id": "missing-endpoint-dbconnect",
+      "documentation": "generateDbConnectAuthToken fails with an error that names the missing endpoint.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAuthToken",
+        "endpoint": null,
+        "region": "us-east-1"
+      },
+      "expected": {
+        "error": {
+          "missingInput": "endpoint"
+        }
+      }
+    },
+    {
+      "id": "missing-endpoint-dbconnectadmin",
+      "documentation": "generateDbConnectAdminAuthToken fails with an error that names the missing endpoint.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAdminAuthToken",
+        "endpoint": null,
+        "region": "us-east-1"
+      },
+      "expected": {
+        "error": {
+          "missingInput": "endpoint"
+        }
+      }
+    },
+    {
+      "id": "missing-region-dbconnect",
+      "documentation": "generateDbConnectAuthToken fails with an error that names the missing region.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAuthToken",
+        "endpoint": "peccy.dsql.us-east-1.on.aws",
+        "region": null
+      },
+      "expected": {
+        "error": {
+          "missingInput": "region"
+        }
+      }
+    },
+    {
+      "id": "missing-region-dbconnectadmin",
+      "documentation": "generateDbConnectAdminAuthToken fails with an error that names the missing region.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAdminAuthToken",
+        "endpoint": "peccy.dsql.us-east-1.on.aws",
+        "region": null
+      },
+      "expected": {
+        "error": {
+          "missingInput": "region"
+        }
+      }
+    },
+    {
+      "id": "kitchen-sink-dbconnect",
+      "documentation": "A token with an expiration of 450 seconds has the DbConnect action, the dsql credential scope, the expiration and only the host header signed, and no scheme.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAuthToken",
+        "endpoint": "peccy.dsql.us-east-1.on.aws",
+        "region": "us-east-1",
+        "expirationSeconds": 450
+      },
+      "expected": {
+        "tokenContains": [
+          "peccy.dsql.us-east-1.on.aws/?Action=DbConnect",
+          "X-Amz-Credential=akid%2F20240827%2Fus-east-1%2Fdsql%2Faws4_request",
+          "X-Amz-Expires=450",
+          "X-Amz-SignedHeaders=host"
+        ],
+        "tokenDoesNotContain": [
+          "http://",
+          "https://"
+        ]
+      }
+    },
+    {
+      "id": "kitchen-sink-dbconnectadmin",
+      "documentation": "A token with an expiration of 450 seconds has the DbConnectAdmin action, the dsql credential scope, the expiration and only the host header signed, and no scheme.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateDbConnectAdminAuthToken",
+        "endpoint": "peccy.dsql.us-east-1.on.aws",
+        "region": "us-east-1",
+        "expirationSeconds": 450
+      },
+      "expected": {
+        "tokenContains": [
+          "peccy.dsql.us-east-1.on.aws/?Action=DbConnectAdmin",
+          "X-Amz-Credential=akid%2F20240827%2Fus-east-1%2Fdsql%2Faws4_request",
+          "X-Amz-Expires=450",
+          "X-Amz-SignedHeaders=host"
+        ],
+        "tokenDoesNotContain": [
+          "http://",
+          "https://"
+        ]
+      }
+    }
+  ]
+}

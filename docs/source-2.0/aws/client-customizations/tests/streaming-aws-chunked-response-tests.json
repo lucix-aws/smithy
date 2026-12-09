@@ -1,0 +1,378 @@
+{
+  "$schema": "streaming-aws-chunked-response-tests.schema.json",
+  "suite": "streaming-aws-chunked-response",
+  "version": 1,
+  "documentation": "Cases for decoding aws-chunked response bodies: valid encodings, malformed encodings, byte-at-a-time delivery and layering with Transfer-Encoding: chunked. Specified by aws/client-customizations/streaming-operations.",
+  "tests": [
+    {
+      "id": "single-chunk-with-trailer",
+      "documentation": "A single chunk followed by one trailer decodes to the chunk data and the trailer.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\ntrailer-key:abc123==\r\n\r\n",
+        "decodedContentLength": 5
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc123=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "multiple-chunks-with-trailer",
+      "documentation": "Two chunks decode to their concatenated data and the trailer.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n6\r\n world\r\n0\r\ntrailer-key:AAAA==\r\n\r\n",
+        "decodedContentLength": 11
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello world",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "AAAA=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunk-data-containing-crlf",
+      "documentation": "A CRLF inside chunk data is data and not a chunk boundary.",
+      "given": {
+        "encodedBody": "5\r\na\r\nbc\r\n0\r\n\r\n",
+        "decodedContentLength": 5
+      },
+      "expected": {
+        "result": "success",
+        "body": "a\r\nbc",
+        "trailers": []
+      }
+    },
+    {
+      "id": "trailer-value-surrounded-by-whitespace",
+      "documentation": "Whitespace around a trailer value is trimmed.",
+      "given": {
+        "encodedBody": "3\r\nfoo\r\n0\r\ntrailer-key:  abc123==  \r\n\r\n",
+        "decodedContentLength": 3
+      },
+      "expected": {
+        "result": "success",
+        "body": "foo",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc123=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunk-extensions",
+      "documentation": "Chunk extensions on data chunks and on the terminating chunk are parsed and ignored.",
+      "given": {
+        "encodedBody": "5;chunk-signature=abc;date=20260101\r\nhello\r\n0;chunk-signature=def\r\ntrailer-key:xyz==\r\n\r\n",
+        "decodedContentLength": 5
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "xyz=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "multiple-trailers",
+      "documentation": "Several trailers are returned in the order they appear.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\nfirst-trailer:value1\r\nsecond-trailer:value2\r\n\r\n",
+        "decodedContentLength": 5
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "first-trailer",
+            "value": "value1"
+          },
+          {
+            "name": "second-trailer",
+            "value": "value2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-data-with-trailer",
+      "documentation": "A body with no data chunks decodes to an empty body and the trailer.",
+      "given": {
+        "encodedBody": "0\r\ntrailer-key:abc==\r\n\r\n",
+        "decodedContentLength": 0
+      },
+      "expected": {
+        "result": "success",
+        "body": "",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-trailer",
+      "documentation": "A body without a trailer decodes to the chunk data and no trailers.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\n\r\n",
+        "decodedContentLength": 5
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": []
+      }
+    },
+    {
+      "id": "invalid-hex-in-chunk-size",
+      "documentation": "A chunk size that is not hexadecimal fails with a parse error.",
+      "given": {
+        "encodedBody": "ZZ\r\n"
+      },
+      "expected": {
+        "result": "error",
+        "error": "parse-error"
+      }
+    },
+    {
+      "id": "missing-crlf-after-chunk-data",
+      "documentation": "A chunk whose data is not followed by CRLF fails with a parse error.",
+      "given": {
+        "encodedBody": "3\r\nfooX"
+      },
+      "expected": {
+        "result": "error",
+        "error": "parse-error"
+      }
+    },
+    {
+      "id": "malformed-trailer-without-colon",
+      "documentation": "A trailer line without a colon separator fails with a parse error.",
+      "given": {
+        "encodedBody": "0\r\nnot-a-valid-trailer\r\n"
+      },
+      "expected": {
+        "result": "error",
+        "error": "parse-error"
+      }
+    },
+    {
+      "id": "data-after-terminal-chunk-and-trailer",
+      "documentation": "Bytes after the final CRLF of the message fail with a parse error.",
+      "given": {
+        "encodedBody": "3\r\nfoo\r\n0\r\ntrailer-key:abc==\r\n\r\nextra garbage"
+      },
+      "expected": {
+        "result": "error",
+        "error": "parse-error"
+      }
+    },
+    {
+      "id": "decoded-length-mismatch",
+      "documentation": "A decoded length of 5 bytes against an expected 100 fails with a truncation or corruption error.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\ntrailer-key:abc==\r\n\r\n",
+        "decodedContentLength": 100
+      },
+      "expected": {
+        "result": "error",
+        "error": "truncation-or-corruption-error"
+      }
+    },
+    {
+      "id": "multiple-zero-size-chunks",
+      "documentation": "Two zero-size chunks fail with a parse error.",
+      "given": {
+        "encodedBody": "0\r\n0\r\n\r\n"
+      },
+      "expected": {
+        "result": "error",
+        "error": "parse-error"
+      }
+    },
+    {
+      "id": "single-chunk-with-trailer-one-byte-at-a-time",
+      "documentation": "The case single chunk with trailer decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\ntrailer-key:abc123==\r\n\r\n",
+        "decodedContentLength": 5,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc123=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "multiple-chunks-with-trailer-one-byte-at-a-time",
+      "documentation": "The case multiple chunks with trailer decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n6\r\n world\r\n0\r\ntrailer-key:AAAA==\r\n\r\n",
+        "decodedContentLength": 11,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello world",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "AAAA=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunk-data-containing-crlf-one-byte-at-a-time",
+      "documentation": "The case chunk data containing crlf decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5\r\na\r\nbc\r\n0\r\n\r\n",
+        "decodedContentLength": 5,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "a\r\nbc",
+        "trailers": []
+      }
+    },
+    {
+      "id": "trailer-value-surrounded-by-whitespace-one-byte-at-a-time",
+      "documentation": "The case trailer value surrounded by whitespace decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "3\r\nfoo\r\n0\r\ntrailer-key:  abc123==  \r\n\r\n",
+        "decodedContentLength": 3,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "foo",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc123=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunk-extensions-one-byte-at-a-time",
+      "documentation": "The case chunk extensions decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5;chunk-signature=abc;date=20260101\r\nhello\r\n0;chunk-signature=def\r\ntrailer-key:xyz==\r\n\r\n",
+        "decodedContentLength": 5,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "xyz=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "multiple-trailers-one-byte-at-a-time",
+      "documentation": "The case multiple trailers decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\nfirst-trailer:value1\r\nsecond-trailer:value2\r\n\r\n",
+        "decodedContentLength": 5,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "first-trailer",
+            "value": "value1"
+          },
+          {
+            "name": "second-trailer",
+            "value": "value2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-data-with-trailer-one-byte-at-a-time",
+      "documentation": "The case empty data with trailer decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "0\r\ntrailer-key:abc==\r\n\r\n",
+        "decodedContentLength": 0,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-trailer-one-byte-at-a-time",
+      "documentation": "The case no trailer decodes to the same body and trailers when the decoder receives one byte per call.",
+      "given": {
+        "encodedBody": "5\r\nhello\r\n0\r\n\r\n",
+        "decodedContentLength": 5,
+        "delivery": "one-byte"
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": []
+      }
+    },
+    {
+      "id": "aws-chunked-layered-with-transfer-encoding-chunked",
+      "documentation": "A response with Transfer-Encoding: chunked and Content-Encoding: aws-chunked decodes to the same body and trailers as the unlayered body, with outer chunk boundaries that do not align with the inner ones.",
+      "given": {
+        "encodedBody": "7\r\n5\r\nhell\r\n1e\r\no\r\n0\r\ntrailer-key:abc123==\r\n\r\n\r\n0\r\n\r\n",
+        "decodedContentLength": 5,
+        "transferEncodingChunked": true
+      },
+      "expected": {
+        "result": "success",
+        "body": "hello",
+        "trailers": [
+          {
+            "name": "trailer-key",
+            "value": "abc123=="
+          }
+        ]
+      }
+    }
+  ]
+}

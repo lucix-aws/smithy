@@ -1,0 +1,140 @@
+{
+  "$schema": "sso-token-profile-tests.schema.json",
+  "suite": "sso-token-profile-resolution",
+  "version": 1,
+  "documentation": "SSO token provider cases for shared config profiles and sso-session sections. Specified by aws/identity-resolvers/sso.",
+  "tests": [
+    {
+      "id": "full-valid-profile",
+      "documentation": "A profile that names a complete sso-session makes the provider load a token.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "sso_session": "admin"
+            }
+          },
+          "sso_sessions": {
+            "admin": {
+              "sso_region": "us-east-1",
+              "sso_start_url": "https://d-abc123.awsapps.com/start"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": true
+      }
+    },
+    {
+      "id": "non-sso-profile-is-skipped",
+      "documentation": "A profile without sso_session is skipped and the chain continues.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "region": "us-west-2"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": false
+      }
+    },
+    {
+      "id": "session-missing-sso-region",
+      "documentation": "An sso-session with sso_start_url but no sso_region raises InvalidConfiguration.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "sso_session": "admin"
+            }
+          },
+          "sso_sessions": {
+            "admin": {
+              "sso_start_url": "https://d-abc123.awsapps.com/start"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": false,
+        "exception": "InvalidConfiguration"
+      }
+    },
+    {
+      "id": "session-missing-sso-start-url",
+      "documentation": "An sso-session with sso_region but no sso_start_url raises InvalidConfiguration.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "sso_session": "admin"
+            }
+          },
+          "sso_sessions": {
+            "admin": {
+              "sso_region": "us-east-1"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": false,
+        "exception": "InvalidConfiguration"
+      }
+    },
+    {
+      "id": "named-sso-session-must-exist",
+      "documentation": "A profile that names an sso-session that is not defined raises InvalidConfiguration.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "sso_session": "dev"
+            }
+          },
+          "sso_sessions": {
+            "admin": {
+              "sso_region": "us-east-1"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": false,
+        "exception": "InvalidConfiguration"
+      }
+    },
+    {
+      "id": "sso-session-must-be-named-by-profile",
+      "documentation": "An sso-session that the profile does not name is ignored and the provider is skipped.",
+      "given": {
+        "profile": "test",
+        "config": {
+          "profiles": {
+            "test": {
+              "region": "us-west-2"
+            }
+          },
+          "sso_sessions": {
+            "admin": {
+              "sso_region": "us-east-1",
+              "sso_start_url": "https://d-abc123.awsapps.com/start"
+            }
+          }
+        }
+      },
+      "expected": {
+        "resolves": false
+      }
+    }
+  ]
+}

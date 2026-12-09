@@ -457,3 +457,37 @@ precedence:
 The values are ``legacy`` and ``regional``, compared without regard to case. The
 default is ``legacy``. A client that has no legacy behavior to preserve does not
 need this setting and always resolves the regional endpoint.
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `mrap-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/mrap-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/mrap-tests.schema.json>`__:
+  For S3 Multi-Region Access Points: Endpoint resolution, request headers,
+  configuration errors and presigned URL query parameters for S3 Multi-Region
+  Access Point ARNs. 21 tests.
+* `s3-200-error-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-200-error-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-200-error-tests.schema.json>`__:
+  For S3 Errors in 200 Responses: Handling of S3 responses that carry an Error
+  document in the body of a 2xx reply, and of responses that must not be treated
+  that way. 4 tests.
+* `s3-express-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-express-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-express-tests.schema.json>`__:
+  For S3 Express One Zone: Endpoint routing, checksum defaults, signing,
+  presigned URLs, bucket name classification, auth flow selection and session
+  credential caching for S3 Express One Zone. 62 tests.
+* `s3-us-east-1-regional-endpoint-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-us-east-1-regional-endpoint-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/customizations/tests/s3-us-east-1-regional-endpoint-tests.schema.json>`__:
+  For S3 us-east-1 Regional Endpoint: Endpoint resolution for us-east-1 under
+  the legacy and regional settings, and precedence between the client option,
+  environment variable and shared config setting. 13 tests.

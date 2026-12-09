@@ -604,3 +604,21 @@ metadata (``md/``) SHOULD be reserved for data with high cardinality.
 
 .. _RFC 9110 section 10.1.5: https://www.rfc-editor.org/rfc/rfc9110#section-10.1.5
 .. _RFC 5234: https://www.rfc-editor.org/rfc/rfc5234
+
+Test cases
+==========
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `user-agent-2.1-business-metrics-encoding-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/user-agent-2.1-business-metrics-encoding-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/user-agent-2.1-business-metrics-encoding-tests.schema.json>`__:
+  Vectors for business metric values and for the comma separated list in the m
+  section of the User-Agent header. 19 tests.
+* `user-agent-2.1-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/user-agent-2.1-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/user-agent-2.1-tests.schema.json>`__:
+  Cases for the User-Agent header in the 2.1 format, with the m business metrics
+  section in place of ft and cfg, and for the application ID. 5 tests.

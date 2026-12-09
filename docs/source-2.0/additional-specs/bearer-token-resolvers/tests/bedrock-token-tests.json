@@ -1,0 +1,77 @@
+{
+  "$schema": "bedrock-token-tests.schema.json",
+  "suite": "bedrock-environment-token",
+  "version": 1,
+  "documentation": "Service-specific environment bearer token cases for services with the bedrock SigV4 signing name. Specified by additional-specs/bearer-token-resolvers/environment-bearer-tokens.",
+  "tests": [
+    {
+      "id": "service-token-configured",
+      "documentation": "AWS_BEARER_TOKEN_BEDROCK resolves to the token for a service with signing name bedrock.",
+      "given": {
+        "sigv4SigningName": "bedrock",
+        "env": {
+          "AWS_BEARER_TOKEN_BEDROCK": "bedrock-token"
+        }
+      },
+      "expected": {
+        "token": "bedrock-token"
+      }
+    },
+    {
+      "id": "token-for-different-service",
+      "documentation": "A token variable for another service does not resolve a token.",
+      "given": {
+        "sigv4SigningName": "bedrock",
+        "env": {
+          "AWS_BEARER_TOKEN_FOO": "foo-token"
+        }
+      },
+      "expected": {
+        "token": null
+      }
+    },
+    {
+      "id": "auth-scheme-preference-also-set",
+      "documentation": "The service token resolves when AWS_AUTH_SCHEME_PREFERENCE is also set, because the service-specific variable is more specific.",
+      "given": {
+        "sigv4SigningName": "bedrock",
+        "env": {
+          "AWS_BEARER_TOKEN_BEDROCK": "bedrock-token",
+          "AWS_AUTH_SCHEME_PREFERENCE": "sigv4,httpBearerAuth"
+        }
+      },
+      "expected": {
+        "token": "bedrock-token"
+      }
+    },
+    {
+      "id": "explicit-config-takes-precedence",
+      "documentation": "A token provider set explicitly in client configuration overrides the environment token.",
+      "given": {
+        "sigv4SigningName": "bedrock",
+        "env": {
+          "AWS_BEARER_TOKEN_BEDROCK": "bedrock-token"
+        },
+        "clientConfig": {
+          "tokenProvider": "explicit-code-token"
+        }
+      },
+      "expected": {
+        "token": "explicit-code-token"
+      }
+    },
+    {
+      "id": "empty-token",
+      "documentation": "An empty AWS_BEARER_TOKEN_BEDROCK value does not resolve a token.",
+      "given": {
+        "sigv4SigningName": "bedrock",
+        "env": {
+          "AWS_BEARER_TOKEN_BEDROCK": ""
+        }
+      },
+      "expected": {
+        "token": null
+      }
+    }
+  ]
+}

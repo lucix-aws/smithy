@@ -1,0 +1,293 @@
+{
+  "$schema": "retry-adaptive-tests.schema.json",
+  "suite": "retry-adaptive",
+  "version": 1,
+  "documentation": "Adaptive retry mode cases for the CUBIC rate calculations and the client sending rate. Specified by aws/client-customizations/retries.",
+  "tests": [
+    {
+      "id": "cubic-success-only",
+      "documentation": "Successful responses raise the rate along the CUBIC curve from the throttle point.",
+      "type": "cubic",
+      "given": {
+        "lastMaxRate": 10,
+        "lastThrottleTime": 5,
+        "beta": 0.7,
+        "scaleConstant": 0.4,
+        "tolerance": 1e-09
+      },
+      "steps": [
+        {
+          "response": "success",
+          "timestamp": 5,
+          "expected": {
+            "calculatedRate": 7.0
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 6,
+          "expected": {
+            "calculatedRate": 9.64893600966
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 7,
+          "expected": {
+            "calculatedRate": 10.000030849917364
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 8,
+          "expected": {
+            "calculatedRate": 10.453284520772092
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 9,
+          "expected": {
+            "calculatedRate": 13.408697022224185
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 10,
+          "expected": {
+            "calculatedRate": 21.26626835427364
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 11,
+          "expected": {
+            "calculatedRate": 36.425998516920465
+          }
+        }
+      ]
+    },
+    {
+      "id": "cubic-success-and-throttle",
+      "documentation": "Throttle responses scale the rate back by BETA and restart the CUBIC curve.",
+      "type": "cubic",
+      "given": {
+        "lastMaxRate": 10,
+        "lastThrottleTime": 5,
+        "beta": 0.7,
+        "scaleConstant": 0.4,
+        "tolerance": 1e-09
+      },
+      "steps": [
+        {
+          "response": "success",
+          "timestamp": 5,
+          "expected": {
+            "calculatedRate": 7
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 6,
+          "expected": {
+            "calculatedRate": 9.64893600966
+          }
+        },
+        {
+          "response": "throttle",
+          "timestamp": 7,
+          "expected": {
+            "calculatedRate": 6.754255206761999
+          }
+        },
+        {
+          "response": "throttle",
+          "timestamp": 8,
+          "expected": {
+            "calculatedRate": 4.727978644733399
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 9,
+          "expected": {
+            "calculatedRate": 6.606547753887045
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 10,
+          "expected": {
+            "calculatedRate": 6.763279816944947
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 11,
+          "expected": {
+            "calculatedRate": 7.598174833907107
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 12,
+          "expected": {
+            "calculatedRate": 11.511232804773524
+          }
+        }
+      ]
+    },
+    {
+      "id": "client-sending-rate-end-to-end",
+      "documentation": "A sequence of responses every 0.2 seconds drives the measured rate and the token bucket fill rate through one throttle-free period and two throttles.",
+      "type": "sending-rate",
+      "given": {
+        "startTimestamp": 0,
+        "throttleSeen": false,
+        "smooth": 0.8,
+        "beta": 0.7,
+        "scaleConstant": 0.4,
+        "minFillRate": 0.5,
+        "tolerance": 1e-06
+      },
+      "steps": [
+        {
+          "response": "success",
+          "timestamp": 0.2,
+          "expected": {
+            "measuredTxRate": 0.0,
+            "newTokenBucketRate": 0.5
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 0.4,
+          "expected": {
+            "measuredTxRate": 0.0,
+            "newTokenBucketRate": 0.5
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 0.6,
+          "expected": {
+            "measuredTxRate": 4.8,
+            "newTokenBucketRate": 0.5
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 0.8,
+          "expected": {
+            "measuredTxRate": 4.8,
+            "newTokenBucketRate": 0.5
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 1.0,
+          "expected": {
+            "measuredTxRate": 4.16,
+            "newTokenBucketRate": 0.5
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 1.2,
+          "expected": {
+            "measuredTxRate": 4.16,
+            "newTokenBucketRate": 0.6912
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 1.4,
+          "expected": {
+            "measuredTxRate": 4.16,
+            "newTokenBucketRate": 1.0976
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 1.6,
+          "expected": {
+            "measuredTxRate": 5.632,
+            "newTokenBucketRate": 1.6384
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 1.8,
+          "expected": {
+            "measuredTxRate": 5.632,
+            "newTokenBucketRate": 2.3328
+          }
+        },
+        {
+          "response": "throttle",
+          "timestamp": 2.0,
+          "expected": {
+            "measuredTxRate": 4.3264,
+            "newTokenBucketRate": 3.02848
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 2.2,
+          "expected": {
+            "measuredTxRate": 4.3264,
+            "newTokenBucketRate": 3.486639
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 2.4,
+          "expected": {
+            "measuredTxRate": 4.3264,
+            "newTokenBucketRate": 3.821874
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 2.6,
+          "expected": {
+            "measuredTxRate": 5.66528,
+            "newTokenBucketRate": 4.053386
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 2.8,
+          "expected": {
+            "measuredTxRate": 5.66528,
+            "newTokenBucketRate": 4.200373
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 3.0,
+          "expected": {
+            "measuredTxRate": 4.333056,
+            "newTokenBucketRate": 4.282037
+          }
+        },
+        {
+          "response": "throttle",
+          "timestamp": 3.2,
+          "expected": {
+            "measuredTxRate": 4.333056,
+            "newTokenBucketRate": 2.997426
+          }
+        },
+        {
+          "response": "success",
+          "timestamp": 3.4,
+          "expected": {
+            "measuredTxRate": 4.333056,
+            "newTokenBucketRate": 3.452226
+          }
+        }
+      ]
+    }
+  ]
+}

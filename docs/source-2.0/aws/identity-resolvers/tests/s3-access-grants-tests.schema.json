@@ -1,0 +1,477 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "S3 Access Grants tests",
+  "description": "Schema for the S3 Access Grants test suite.",
+  "type": "object",
+  "required": ["suite", "version", "documentation", "tests"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string", "description": "Path of this schema, relative to the suite file."},
+    "suite": {"const": "s3-access-grants", "description": "Name of the suite."},
+    "version": {"type": "integer", "description": "Version of the suite format.", "minimum": 1},
+    "documentation": {
+      "type": "string",
+      "description": "What the suite exercises and which Smithy page specifies it.",
+      "minLength": 1
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/authSchemeProvider"},
+          {"$ref": "#/$defs/leastCommonAncestor"},
+          {"$ref": "#/$defs/identityProvider"},
+          {"$ref": "#/$defs/bucketRegionCache"},
+          {"$ref": "#/$defs/regionalS3ControlCache"},
+          {"$ref": "#/$defs/accountIdCache"},
+          {"$ref": "#/$defs/accessGrantsCache"}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "authSchemeProvider": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "auth-scheme-provider",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "given": {
+          "type": "object",
+          "properties": {
+            "originalAuthSchemes": {
+              "type": "array",
+              "items": {"type": "string"},
+              "description": "Auth scheme options the originally configured auth scheme provider returns."
+            },
+            "operation": {"type": "string", "description": "S3 operation name."},
+            "authSchemeParameters": {
+              "type": "object",
+              "properties": {"bucket": {"type": "string"}, "prefix": {"type": "string"}, "key": {"type": "string"}},
+              "additionalProperties": false,
+              "description": "Auth scheme parameters. An absent member is not set."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["originalAuthSchemes", "operation", "authSchemeParameters"]
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "identityProperties": {
+              "oneOf": [
+                {"type": "null"},
+                {
+                  "type": "object",
+                  "properties": {
+                    "permission": {"enum": ["READ", "WRITE", "READWRITE"]},
+                    "prefix": {"type": "string", "description": "S3 prefix, in the form s3://bucket/key."}
+                  },
+                  "additionalProperties": false,
+                  "required": ["permission", "prefix"]
+                }
+              ],
+              "description": "Identity properties set on every returned auth option, or null when the options are returned unchanged."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["identityProperties"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "given", "expected"]
+    },
+    "leastCommonAncestor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "least-common-ancestor",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "input": {
+          "type": "object",
+          "properties": {"keys": {"type": "array", "items": {"type": "string"}, "description": "Object keys."}},
+          "additionalProperties": false,
+          "required": ["keys"]
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "leastCommonAncestor": {
+              "type": "string",
+              "description": "Result of the least common ancestor function. The empty string means no common ancestor."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["leastCommonAncestor"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "input", "expected"]
+    },
+    "identityProvider": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "identity-provider",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "given": {
+          "type": "object",
+          "properties": {
+            "s3ClientRegion": {"type": "string", "description": "Region configured on the S3 client."},
+            "options": {
+              "type": "object",
+              "properties": {
+                "fallback": {"type": "boolean"},
+                "privilege": {"enum": ["Default", "Minimal"]},
+                "crossRegionBucketAccess": {"type": "boolean"}
+              },
+              "additionalProperties": false,
+              "required": ["fallback", "crossRegionBucketAccess"]
+            },
+            "originalIdentity": {
+              "type": "object",
+              "properties": {
+                "accessKeyId": {"type": "string"},
+                "accountId": {
+                  "type": "string",
+                  "description": "Account ID on the identity. Omitted when the identity has none."
+                }
+              },
+              "additionalProperties": false,
+              "required": ["accessKeyId"]
+            },
+            "identityProperties": {
+              "oneOf": [
+                {"type": "null"},
+                {
+                  "type": "object",
+                  "properties": {"permission": {"enum": ["READ", "WRITE", "READWRITE"]}, "prefix": {"type": "string"}},
+                  "additionalProperties": false,
+                  "required": ["permission", "prefix"]
+                }
+              ],
+              "description": "Properties the auth scheme provider set on the request, or null when it set none."
+            },
+            "userProvidedClients": {
+              "type": "array",
+              "items": {"enum": ["s3", "sts"]},
+              "description": "Clients the caller supplied to the identity provider.",
+              "uniqueItems": true
+            },
+            "mockResponses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "service": {"enum": ["s3", "sts", "s3control"]},
+                  "operation": {"type": "string"},
+                  "status": {"type": "integer", "minimum": 100, "maximum": 599},
+                  "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+                  "body": {"type": "object", "description": "Response body as modeled member names and values."}
+                },
+                "additionalProperties": false,
+                "required": ["service", "operation", "status"]
+              },
+              "description": "Responses returned to calls, matched by service and operation."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["s3ClientRegion", "options", "originalIdentity", "identityProperties"]
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "calls": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "service": {"enum": ["s3", "sts", "s3control"]},
+                  "operation": {"type": "string"},
+                  "region": {
+                    "type": "string",
+                    "description": "Region of the client that makes the call. Omitted for caller-supplied clients."
+                  },
+                  "client": {
+                    "enum": ["user-provided", "created"],
+                    "description": "Whether the call goes through a caller-supplied client."
+                  },
+                  "input": {"type": "object"}
+                },
+                "additionalProperties": false,
+                "required": ["service", "operation"]
+              },
+              "description": "Service calls made, in order."
+            },
+            "identity": {
+              "type": "object",
+              "properties": {"accessKeyId": {"type": "string"}},
+              "additionalProperties": false,
+              "required": ["accessKeyId"],
+              "description": "Identity the provider returns."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["calls", "identity"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "given", "expected"]
+    },
+    "bucketRegionCache": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "bucket-region-cache",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "object",
+                "properties": {
+                  "s3ClientRegion": {"type": "string"},
+                  "bucket": {"type": "string"},
+                  "headBucketResponse": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["success", "error"],
+                        "description": "success carries the region in BucketRegion. error carries it in the x-amz-bucket-region header."
+                      },
+                      "bucketRegion": {"type": "string"}
+                    },
+                    "additionalProperties": false,
+                    "required": ["kind", "bucketRegion"]
+                  }
+                },
+                "additionalProperties": false,
+                "required": ["s3ClientRegion", "bucket"]
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "cacheResult": {"enum": ["hit", "miss"]},
+                  "headBucketCalled": {"type": "boolean"},
+                  "resolvedRegion": {"type": "string"}
+                },
+                "additionalProperties": false,
+                "required": ["cacheResult", "headBucketCalled", "resolvedRegion"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "When true, the step applies only to clients that meet the condition in the test documentation."
+              }
+            },
+            "additionalProperties": false,
+            "required": ["given", "expected"]
+          },
+          "description": "Lookups, run in order against one cache. Applies only to clients with cross region bucket access.",
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "steps"]
+    },
+    "regionalS3ControlCache": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "regional-s3-control-cache",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "object",
+                "properties": {"bucketRegion": {"type": "string"}},
+                "additionalProperties": false,
+                "required": ["bucketRegion"]
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "cacheResult": {"enum": ["hit", "miss"]},
+                  "clientCreated": {"type": "boolean"},
+                  "clientRegion": {"type": "string", "description": "Region of the S3 Control client that is used."}
+                },
+                "additionalProperties": false,
+                "required": ["cacheResult", "clientCreated", "clientRegion"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "When true, the step applies only to clients that meet the condition in the test documentation."
+              }
+            },
+            "additionalProperties": false,
+            "required": ["given", "expected"]
+          },
+          "description": "Lookups, run in order against one cache. Applies only to clients with cross region bucket access.",
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "steps"]
+    },
+    "accountIdCache": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "account-id-cache",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "object",
+                "properties": {
+                  "bucket": {"type": "string"},
+                  "bucketOwnerAccountId": {
+                    "type": "string",
+                    "description": "Account ID that GetAccessGrantsInstanceForPrefix returns on a miss."
+                  }
+                },
+                "additionalProperties": false,
+                "required": ["bucket"]
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "cacheResult": {"enum": ["hit", "miss"]},
+                  "getAccessGrantsInstanceForPrefixCalled": {"type": "boolean"},
+                  "resolvedAccountId": {"type": "string"}
+                },
+                "additionalProperties": false,
+                "required": ["cacheResult", "getAccessGrantsInstanceForPrefixCalled", "resolvedAccountId"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "When true, the step applies only to clients that meet the condition in the test documentation."
+              }
+            },
+            "additionalProperties": false,
+            "required": ["given", "expected"]
+          },
+          "description": "Lookups, run in order against one cache.",
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "steps"]
+    },
+    "accessGrantsCache": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "category": {
+          "const": "access-grants-cache",
+          "description": "Kind of test. Selects the shape of the remaining fields."
+        },
+        "given": {
+          "type": "object",
+          "properties": {
+            "grantScope": {
+              "type": "string",
+              "description": "Target of the grant that exists for the caller. All files and folders under it exist."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["grantScope"]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "object",
+                "properties": {
+                  "credentials": {"type": "string", "description": "Name of the source credentials."},
+                  "permission": {"enum": ["READ", "WRITE", "READWRITE"]},
+                  "prefix": {"type": "string"},
+                  "getDataAccessReturns": {"type": "string", "description": "Name of the identity GetDataAccess returns on a miss."}
+                },
+                "additionalProperties": false,
+                "required": ["credentials", "permission", "prefix"]
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "cacheResult": {"enum": ["hit", "miss"]},
+                  "getDataAccessCalled": {"type": "boolean"},
+                  "resolvedIdentity": {"type": "string", "description": "Name of the identity that is returned."}
+                },
+                "additionalProperties": false,
+                "required": ["cacheResult", "getDataAccessCalled", "resolvedIdentity"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "When true, the step applies only to clients that meet the condition in the test documentation."
+              }
+            },
+            "additionalProperties": false,
+            "required": ["given", "expected"]
+          },
+          "description": "Lookups, run in order against one cache.",
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "category", "given", "steps"]
+    }
+  }
+}

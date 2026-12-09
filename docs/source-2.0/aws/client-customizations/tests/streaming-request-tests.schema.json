@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Streaming Operation Request Test Cases",
+  "description": "Test cases for how a client sends a data stream: content length, aws-chunked and gzip content encoding, transfer encoding, chunk sizes, payload signing and retries of streams.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "streaming-request",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "category",
+          "given",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+            "description": "Identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "category": {
+            "enum": [
+              "length-and-chunking-traits",
+              "transfer-encoding",
+              "modeled-inputs",
+              "snapshot-consistency",
+              "content-encoding",
+              "chunk-size",
+              "payload-signing",
+              "stream-retry"
+            ],
+            "description": "Group of related cases."
+          },
+          "given": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Operation traits, modeled input and transport. Omitted boolean keys are false, except streaming, which defaults to true.",
+            "properties": {
+              "streaming": {
+                "type": "boolean",
+                "description": "Whether the operation input is a data stream. Default true."
+              },
+              "requiresLength": {
+                "type": "boolean",
+                "description": "Whether the stream has the requiresLength trait."
+              },
+              "awsChunked": {
+                "type": "boolean",
+                "description": "Whether the stream has the awsChunked trait."
+              },
+              "unsignedPayload": {
+                "type": "boolean",
+                "description": "Whether the operation has the unsignedPayload trait."
+              },
+              "requestCompression": {
+                "const": "gzip",
+                "description": "Request compression applied to the stream."
+              },
+              "tls": {
+                "type": "boolean",
+                "description": "Whether the request is sent over TLS."
+              },
+              "httpVersion": {
+                "enum": [
+                  "1.1",
+                  "2"
+                ],
+                "description": "HTTP version of the transport."
+              },
+              "lengthAvailable": {
+                "type": "boolean",
+                "description": "Whether the length of the stream is available before the request is sent, for example from a seekable stream or a modeled value."
+              },
+              "modeledInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Modeled members the caller sets.",
+                "properties": {
+                  "contentLength": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Modeled Content-Length member, in bytes."
+                  },
+                  "checksumCRC32": {
+                    "type": "string",
+                    "description": "Modeled CRC-32 checksum member, base64 encoded."
+                  }
+                }
+              },
+              "lengthAtCallTimeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Length in bytes that a calculation on the stream yields when the operation is called. A modeled Content-Length takes precedence over it."
+              },
+              "streamBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Number of bytes the stream actually yields when the request is sent."
+              },
+              "chunking": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "totalSizeBytes",
+                  "chunkSizeBytes"
+                ],
+                "description": "Configuration for aws-chunked encoding. 1 KB is 1024 bytes.",
+                "properties": {
+                  "totalSizeBytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Size of the unencoded stream."
+                  },
+                  "chunkSizeBytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Configured chunk size."
+                  }
+                }
+              },
+              "stream": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "seekable",
+                  "consumption"
+                ],
+                "properties": {
+                  "seekable": {
+                    "type": "boolean",
+                    "description": "Whether the request body stream can seek back to its original position."
+                  },
+                  "consumption": {
+                    "enum": [
+                      "unconsumed",
+                      "partial",
+                      "full"
+                    ],
+                    "description": "How much of the stream the client read before the failure."
+                  }
+                }
+              },
+              "failure": {
+                "enum": [
+                  "retryable-service-error-after-full-send",
+                  "network-failure-mid-transfer",
+                  "retryable-error-before-send"
+                ],
+                "description": "The failure that makes the client consider a retry."
+              },
+              "nextAttemptSucceeds": {
+                "type": "boolean",
+                "description": "Whether a retry, if it is sent, receives a successful response."
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Expected request behavior. Omitted keys are not checked.",
+            "properties": {
+              "result": {
+                "enum": [
+                  "success",
+                  "error",
+                  "original-error"
+                ],
+                "description": "error: the operation fails before or while sending. original-error: the client returns the error of the failed attempt to the caller without retrying."
+              },
+              "requestHeaders": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "lengthOf"
+                      ],
+                      "properties": {
+                        "lengthOf": {
+                          "enum": [
+                            "stream",
+                            "compressedStream"
+                          ],
+                          "description": "stream: the number of bytes of the stream before any content encoding. compressedStream: the number of bytes after gzip compression."
+                        }
+                      }
+                    }
+                  ]
+                },
+                "description": "Headers the request MUST carry, with their values."
+              },
+              "absentRequestHeaders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "description": "Headers the request MUST NOT carry."
+              },
+              "bodyTransforms": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "gzip",
+                    "aws-chunked"
+                  ]
+                },
+                "description": "Transformations applied to the body, in the order the client applies them. An empty list means the body is sent as given."
+              },
+              "bodySentInEntirety": {
+                "type": "boolean",
+                "description": "Whether the whole stream is sent."
+              },
+              "bytesSent": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Number of body bytes the client sends."
+              },
+              "transferEncodingChunked": {
+                "type": "boolean",
+                "description": "Whether the request uses Transfer-Encoding: chunked."
+              },
+              "lengthEnforcement": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "How the client treats a stream whose size differs from the length it sends.",
+                "properties": {
+                  "shorterStream": {
+                    "const": "error",
+                    "description": "A stream with fewer bytes fails the operation."
+                  },
+                  "longerStream": {
+                    "const": "truncate",
+                    "description": "A stream with more bytes is truncated to the length."
+                  }
+                }
+              },
+              "chunks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "sizeBytes",
+                    "count"
+                  ],
+                  "properties": {
+                    "sizeBytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "description": "Sizes of the data chunks in order, as runs of equal sizes."
+              },
+              "terminatingChunk": {
+                "type": "boolean",
+                "description": "Whether the body ends with a zero-length chunk."
+              },
+              "checksumTrailer": {
+                "type": "boolean",
+                "description": "Whether a checksum trailer follows the terminating chunk."
+              },
+              "signing": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "xAmzContentSha256": {
+                    "type": "string",
+                    "description": "Value of the x-amz-content-sha256 header, or PAYLOAD-SHA256 for the hex SHA-256 digest of the payload."
+                  },
+                  "signature": {
+                    "enum": [
+                      "headers-only",
+                      "headers-and-chunk-signatures",
+                      "headers-and-payload-hash"
+                    ],
+                    "description": "What the SigV4 signature covers."
+                  },
+                  "chunkSignatures": {
+                    "enum": [
+                      "required",
+                      "not-required",
+                      "not-applicable"
+                    ],
+                    "description": "Whether each chunk carries a chunk-signature extension. not-applicable: the body is not aws-chunked."
+                  }
+                }
+              },
+              "retry": {
+                "enum": [
+                  "required",
+                  "forbidden",
+                  "optional"
+                ],
+                "description": "Whether the client retries the request."
+              },
+              "streamSeekedToStart": {
+                "type": "boolean",
+                "description": "Whether the client seeks the stream back to its original position before the retry."
+              },
+              "checksum": {
+                "enum": [
+                  "reused",
+                  "recomputed"
+                ],
+                "description": "Whether the retry reuses the checksum computed for the first attempt or computes it again from the full stream."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

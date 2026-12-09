@@ -517,3 +517,27 @@ Business metrics
 When the resolver returns credentials, the client MUST record the IMDS
 credentials feature in its business metrics. See
 :ref:`aws-client-customizations-user-agent`.
+
+Test cases
+----------
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `imds-endpoint-environment-variable-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-endpoint-environment-variable-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-endpoint-environment-variable-tests.schema.json>`__:
+  IMDS endpoint override cases for AWS_EC2_METADATA_SERVICE_ENDPOINT: configured
+  endpoint, default endpoint, unreachable endpoint, and an endpoint that does
+  not serve IMDS. 4 tests.
+* `imds-client-endpoint-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-client-endpoint-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-client-endpoint-tests.schema.json>`__:
+  IMDS client endpoint mode and endpoint resolution cases across client options,
+  environment variables, and the config file. 11 tests.
+* `imds-v22-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-v22-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/imds-v22-tests.schema.json>`__:
+  IMDS credentials provider cases for the v2.2 behavior. 3 tests.

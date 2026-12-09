@@ -407,3 +407,14 @@ its endpoint resolver directly or by simulating a request.
 After it decides to refresh, a client SHOULD NOT read the token file again to
 get ``dpopKey``, because another process can have updated the file between that
 decision and the calculation of the proof.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `login-provider-test-cases.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/login-provider-test-cases.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/login-provider-test-cases.schema.json>`__:
+  Login session credentials provider cases. 13 tests.

@@ -1,0 +1,128 @@
+{
+  "$schema": "rds-auth-token-tests.schema.json",
+  "suite": "rds-auth-token",
+  "version": 1,
+  "documentation": "Local generation of RDS IAM database authentication tokens with fixed credentials and a fixed signing time. Specified by aws/client-libraries/rds-auth-token.",
+  "tests": [
+    {
+      "id": "missing-endpoint",
+      "documentation": "generateAuthToken fails with an error that names the missing endpoint.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateAuthToken",
+        "endpoint": null,
+        "region": "us-east-1",
+        "username": "peccy"
+      },
+      "expected": {
+        "error": {
+          "missingInput": "endpoint"
+        }
+      }
+    },
+    {
+      "id": "missing-region",
+      "documentation": "generateAuthToken fails with an error that names the missing region.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateAuthToken",
+        "endpoint": "prod-instance.us-east-1.rds.amazonaws.com:3306",
+        "region": null,
+        "username": "peccy"
+      },
+      "expected": {
+        "error": {
+          "missingInput": "region"
+        }
+      }
+    },
+    {
+      "id": "missing-username",
+      "documentation": "generateAuthToken fails with an error that names the missing username.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateAuthToken",
+        "endpoint": "prod-instance.us-east-1.rds.amazonaws.com:3306",
+        "region": "us-east-1",
+        "username": null
+      },
+      "expected": {
+        "error": {
+          "missingInput": "username"
+        }
+      }
+    },
+    {
+      "id": "kitchen-sink",
+      "documentation": "A token with an expiration of 450 seconds has the connect action, the DBUser, the rds-db credential scope, the expiration and only the host header signed, and no scheme.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateAuthToken",
+        "endpoint": "prod-instance.us-east-1.rds.amazonaws.com:3306",
+        "region": "us-east-1",
+        "username": "peccy",
+        "expirationSeconds": 450
+      },
+      "expected": {
+        "tokenContains": [
+          "prod-instance.us-east-1.rds.amazonaws.com:3306/?Action=connect&DBUser=peccy",
+          "X-Amz-Credential=akid%2F20240827%2Fus-east-1%2Frds-db%2Faws4_request",
+          "X-Amz-Expires=450",
+          "X-Amz-SignedHeaders=host"
+        ],
+        "tokenDoesNotContain": [
+          "http://",
+          "https://"
+        ]
+      }
+    },
+    {
+      "id": "default-expiration-exact-token",
+      "documentation": "With no expiration given the token expires after 900 seconds and equals the example token in the SEP, signature included.",
+      "given": {
+        "credentials": {
+          "accessKeyId": "akid",
+          "secretAccessKey": "secret"
+        },
+        "signingTime": "2024-08-27T00:00:00Z"
+      },
+      "input": {
+        "operation": "generateAuthToken",
+        "endpoint": "prod-instance.us-east-1.rds.amazonaws.com:3306",
+        "region": "us-east-1",
+        "username": "peccy"
+      },
+      "expected": {
+        "token": "prod-instance.us-east-1.rds.amazonaws.com:3306/?Action=connect&DBUser=peccy&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=akid%2F20240827%2Fus-east-1%2Frds-db%2Faws4_request&X-Amz-Date=20240827T000000Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=c597c62a87de9174280571cea67bcecbaf0c0a979cff151de675c35276ff4e20",
+        "tokenDoesNotContain": [
+          "http://",
+          "https://"
+        ]
+      }
+    }
+  ]
+}

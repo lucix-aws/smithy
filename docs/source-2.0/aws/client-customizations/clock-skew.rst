@@ -165,3 +165,14 @@ When correction is disabled, the client:
 * MUST NOT apply ``AttemptSkew`` to the signing timestamp.
 * MUST NOT update ``ClientSkew`` or ``AttemptSkew`` from response headers.
 * MUST NOT treat clock skew error codes as candidates for a retry.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `clock-skew-test-cases.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/clock-skew-test-cases.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/clock-skew-test-cases.schema.json>`__:
+  Test cases for clock skew correction. 12 tests.

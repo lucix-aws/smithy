@@ -132,3 +132,14 @@ names added later do not break them. A client **MAY** enforce the prefix.
 Resolvers that are specific to a cloud service define their canonical names
 with the resolver. For the AWS-specific resolvers see
 :ref:`aws-identity-resolvers`.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `credential-chain-precedence-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-chain-precedence-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-chain-precedence-tests.schema.json>`__:
+  Credential provider chain precedence cases. 19 tests.

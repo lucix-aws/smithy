@@ -1,0 +1,101 @@
+{
+  "$schema": "configuration-precedence-tests.schema.json",
+  "suite": "configuration-precedence",
+  "version": 1,
+  "documentation": "Configuration value precedence cases. Specified by additional-specs/client-configuration/configuration-values.",
+  "tests": [
+    {
+      "id": "1",
+      "documentation": "Operation configuration has the highest precedence",
+      "operation": {
+        "configTest": "SUCCESS"
+      },
+      "client": {
+        "configTest": "FAILURE"
+      },
+      "systemProperties": {
+        "aws.configTest": "FAILURE"
+      },
+      "environment": {
+        "AWS_CONFIG_TEST": "FAILURE"
+      },
+      "sdkStore": {
+        "configTest": "FAILURE"
+      },
+      "configFiles": {
+        "config_test": "FAILURE"
+      },
+      "expected": "SUCCESS"
+    },
+    {
+      "id": "2",
+      "documentation": "Client configuration has the second highest precedence",
+      "client": {
+        "configTest": "SUCCESS"
+      },
+      "systemProperties": {
+        "aws.configTest": "FAILURE"
+      },
+      "environment": {
+        "AWS_CONFIG_TEST": "FAILURE"
+      },
+      "sdkStore": {
+        "configTest": "FAILURE"
+      },
+      "configFiles": {
+        "config_test": "FAILURE"
+      },
+      "expected": "SUCCESS"
+    },
+    {
+      "id": "3",
+      "documentation": "System properties have the third highest precedence",
+      "systemProperties": {
+        "aws.configTest": "SUCCESS"
+      },
+      "environment": {
+        "AWS_CONFIG_TEST": "FAILURE"
+      },
+      "sdkStore": {
+        "configTest": "FAILURE"
+      },
+      "configFiles": {
+        "config_test": "FAILURE"
+      },
+      "expected": "SUCCESS"
+    },
+    {
+      "id": "4",
+      "documentation": "Environment variables have the fourth highest precedence",
+      "environment": {
+        "AWS_CONFIG_TEST": "SUCCESS"
+      },
+      "sdkStore": {
+        "configTest": "FAILURE"
+      },
+      "configFiles": {
+        "config_test": "FAILURE"
+      },
+      "expected": "SUCCESS"
+    },
+    {
+      "id": "5",
+      "documentation": "SDK store has the fifth highest precedence",
+      "sdkStore": {
+        "configTest": "SUCCESS"
+      },
+      "configFiles": {
+        "config_test": "FAILURE"
+      },
+      "expected": "SUCCESS"
+    },
+    {
+      "id": "6",
+      "documentation": "Configuration file has the lowest precedence",
+      "configFiles": {
+        "config_test": "SUCCESS"
+      },
+      "expected": "SUCCESS"
+    }
+  ]
+}

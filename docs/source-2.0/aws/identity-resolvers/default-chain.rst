@@ -247,3 +247,14 @@ override the name of a built-in provider. Doing so can pose a security risk.
 Clients MUST document that custom provider names SHOULD use the prefix
 ``custom``, so that adding a built-in provider later does not break an
 existing caller. Clients MAY enforce the prefix.
+
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `credential-chain-precedence-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-chain-precedence-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-chain-precedence-tests.schema.json>`__:
+  Credential provider chain precedence cases. 19 tests.

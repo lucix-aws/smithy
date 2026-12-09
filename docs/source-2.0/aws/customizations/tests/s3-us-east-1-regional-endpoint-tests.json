@@ -1,0 +1,161 @@
+{
+  "$schema": "s3-us-east-1-regional-endpoint-tests.schema.json",
+  "suite": "s3-us-east-1-regional-endpoint",
+  "version": 1,
+  "documentation": "Endpoint resolution for us-east-1 under the legacy and regional settings, and precedence between the client option, environment variable and shared config setting. Specified by aws/customizations/s3-customizations (S3 us-east-1 Regional Endpoint).",
+  "tests": [
+    {
+      "id": "endpoint-us-east-1-legacy",
+      "documentation": "us-east-1 with the legacy setting resolves to the global endpoint.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "legacy"
+      },
+      "expected": {
+        "endpoint": "https://s3.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-west-2-legacy",
+      "documentation": "us-west-2 with the legacy setting resolves to its regional endpoint.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "usEast1RegionalEndpoint": "legacy"
+      },
+      "expected": {
+        "endpoint": "https://s3.us-west-2.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-east-1-regional",
+      "documentation": "us-east-1 with the regional setting resolves to the regional endpoint.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "regional"
+      },
+      "expected": {
+        "endpoint": "https://s3.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-west-2-regional",
+      "documentation": "us-west-2 with the regional setting resolves to its regional endpoint.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "usEast1RegionalEndpoint": "regional"
+      },
+      "expected": {
+        "endpoint": "https://s3.us-west-2.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-east-1-legacy-dualstack",
+      "documentation": "A dualstack endpoint for us-east-1 includes the region with the legacy setting.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "legacy",
+        "flags": [
+          "dualstack"
+        ]
+      },
+      "expected": {
+        "endpoint": "https://s3.dualstack.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-east-1-regional-dualstack",
+      "documentation": "A dualstack endpoint for us-east-1 includes the region with the regional setting.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "regional",
+        "flags": [
+          "dualstack"
+        ]
+      },
+      "expected": {
+        "endpoint": "https://s3.dualstack.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-east-1-legacy-accelerate",
+      "documentation": "An accelerate endpoint for us-east-1 has no region with the legacy setting.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "legacy",
+        "flags": [
+          "accelerate"
+        ]
+      },
+      "expected": {
+        "endpoint": "https://s3-accelerate.amazonaws.com"
+      }
+    },
+    {
+      "id": "endpoint-us-east-1-regional-accelerate",
+      "documentation": "An accelerate endpoint for us-east-1 has no region with the regional setting.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "usEast1RegionalEndpoint": "regional",
+        "flags": [
+          "accelerate"
+        ]
+      },
+      "expected": {
+        "endpoint": "https://s3-accelerate.amazonaws.com"
+      }
+    },
+    {
+      "id": "configuration-all-unset-defaults-to-legacy",
+      "documentation": "The setting is legacy when no source sets it.",
+      "given": {},
+      "expected": {
+        "usEast1RegionalEndpoint": "legacy"
+      }
+    },
+    {
+      "id": "configuration-shared-config-legacy",
+      "documentation": "The shared config value legacy applies when it is the only source.",
+      "given": {
+        "sharedConfig": "legacy"
+      },
+      "expected": {
+        "usEast1RegionalEndpoint": "legacy"
+      }
+    },
+    {
+      "id": "configuration-environment-overrides-shared-config",
+      "documentation": "The environment variable takes precedence over the shared config file.",
+      "given": {
+        "environmentVariable": "legacy",
+        "sharedConfig": "regional"
+      },
+      "expected": {
+        "usEast1RegionalEndpoint": "legacy"
+      }
+    },
+    {
+      "id": "configuration-client-option-overrides-environment-and-shared-config",
+      "documentation": "A client option of legacy takes precedence over regional in the environment and shared config.",
+      "given": {
+        "clientOption": "legacy",
+        "environmentVariable": "regional",
+        "sharedConfig": "regional"
+      },
+      "expected": {
+        "usEast1RegionalEndpoint": "legacy"
+      }
+    },
+    {
+      "id": "configuration-client-option-regional-overrides-legacy-sources",
+      "documentation": "A client option of regional takes precedence over legacy in the environment and shared config.",
+      "given": {
+        "clientOption": "regional",
+        "environmentVariable": "legacy",
+        "sharedConfig": "legacy"
+      },
+      "expected": {
+        "usEast1RegionalEndpoint": "regional"
+      }
+    }
+  ]
+}

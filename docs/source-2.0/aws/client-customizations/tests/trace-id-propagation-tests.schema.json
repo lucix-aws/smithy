@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "X-Ray Trace ID Propagation Test Cases",
+  "description": "Test cases for how a client in AWS Lambda resolves the trace ID that it sends in the X-Amzn-Trace-Id header when the Lambda runtime can run several invocations in one process. The client reads the per-invocation context first and falls back to the _X_AMZN_TRACE_ID environment variable.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "trace-id-propagation",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "languages",
+          "given",
+          "input",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+            "description": "Identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "languages": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "java",
+                "nodejs"
+              ]
+            },
+            "description": "Clients the case applies to. The per-invocation context is thread-based storage in Java and asynchronous context storage in Node.js. Clients in languages that run each invocation in its own process need no per-invocation context."
+          },
+          "given": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "environmentVariables",
+              "invocations"
+            ],
+            "properties": {
+              "environmentVariables": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Environment of the process."
+              },
+              "invocations": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Lambda invocations that run in the process. More than one entry means the invocations overlap in time.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "context"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name that the calls refer to."
+                    },
+                    "context": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "state"
+                      ],
+                      "properties": {
+                        "state": {
+                          "enum": [
+                            "not-initialized",
+                            "empty",
+                            "populated"
+                          ],
+                          "description": "not-initialized: the runtime never creates the per-invocation context, as with an older runtime. empty: the context exists and holds no trace ID, so reading it returns null or undefined. populated: the runtime stored traceId."
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "description": "Trace ID stored by the runtime. Present when state is populated."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "calls"
+            ],
+            "properties": {
+              "calls": {
+                "type": "array",
+                "minItems": 1,
+                "description": "SDK calls the handlers make. Each call sends at least one HTTP request.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "invocation",
+                    "execution"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name that the expectations refer to."
+                    },
+                    "invocation": {
+                      "type": "string",
+                      "description": "Name of the invocation whose handler makes the call."
+                    },
+                    "execution": {
+                      "enum": [
+                        "handler",
+                        "child-thread",
+                        "retry-on-different-thread",
+                        "promise",
+                        "callback",
+                        "timer"
+                      ],
+                      "description": "Where the request is sent from. handler: the handler's own thread or async context. child-thread: a thread that handler code creates directly. retry-on-different-thread: the first attempt fails with a retryable error and the client sends the retry from another thread. promise, callback, timer: a nested asynchronous operation of the handler."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "calls",
+              "exceptionRaised"
+            ],
+            "properties": {
+              "calls": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "xAmznTraceId"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name of a call."
+                    },
+                    "xAmznTraceId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Value of the X-Amzn-Trace-Id header on every HTTP request of the call, including retries. null means the header MUST be omitted."
+                    }
+                  }
+                }
+              },
+              "exceptionRaised": {
+                "const": false,
+                "description": "The client MUST NOT raise an error or log a warning when it resolves the trace ID."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

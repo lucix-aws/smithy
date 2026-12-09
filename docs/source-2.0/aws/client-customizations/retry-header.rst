@@ -154,3 +154,15 @@ yet seen a response:
 
     amz-sdk-invocation-id: 3dfe4f26-c090-4887-8c14-7bac778bca07
     amz-sdk-request: attempt=1; max=3
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `retry-header-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-header-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/retry-header-tests.schema.json>`__:
+  Cases for the amz-sdk-invocation-id and amz-sdk-request request headers:
+  attempt numbering, invocation identity and the ttl with clock skew. 3 tests.

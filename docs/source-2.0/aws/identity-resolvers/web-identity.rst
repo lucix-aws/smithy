@@ -159,3 +159,15 @@ backoff between attempts.
         ``AssumeRoleWithWebIdentity``.
     * - Any other error from STS
       - Not retryable.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `web-identity-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/web-identity-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/web-identity-tests.schema.json>`__:
+  Web identity credentials provider cases: configuration sources and precedence,
+  retry behavior, and session name generation. 7 tests.

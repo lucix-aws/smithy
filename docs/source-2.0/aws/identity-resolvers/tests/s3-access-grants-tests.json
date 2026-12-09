@@ -1,0 +1,948 @@
+{
+  "$schema": "s3-access-grants-tests.schema.json",
+  "suite": "s3-access-grants",
+  "version": 1,
+  "documentation": "Auth scheme provider output, least common ancestor, identity provider call sequence and cache behavior for the S3 Access Grants identity resolver. Specified by aws/identity-resolvers/s3-access-grants.",
+  "tests": [
+    {
+      "category": "auth-scheme-provider",
+      "id": "auth-scheme-no-bucket-write-get-object-response",
+      "documentation": "An operation without a bucket parameter returns the resolved auth options unchanged.",
+      "given": {
+        "originalAuthSchemes": [
+          "sigv4"
+        ],
+        "operation": "WriteGetObjectResponse",
+        "authSchemeParameters": {}
+      },
+      "expected": {
+        "identityProperties": null
+      }
+    },
+    {
+      "category": "auth-scheme-provider",
+      "id": "auth-scheme-copy-object-with-bucket-only",
+      "documentation": "The SEP table lists CopyObject with only a bucket parameter and expects the auth options to stay unchanged.",
+      "given": {
+        "originalAuthSchemes": [
+          "sigv4"
+        ],
+        "operation": "CopyObject",
+        "authSchemeParameters": {
+          "bucket": "bucket"
+        }
+      },
+      "expected": {
+        "identityProperties": null
+      }
+    },
+    {
+      "category": "auth-scheme-provider",
+      "id": "auth-scheme-supported-without-key",
+      "documentation": "A supported operation with no prefix or key uses a wildcard prefix.",
+      "given": {
+        "originalAuthSchemes": [
+          "sigv4"
+        ],
+        "operation": "ListMultipartUploads",
+        "authSchemeParameters": {
+          "bucket": "bucket"
+        }
+      },
+      "expected": {
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/*"
+        }
+      }
+    },
+    {
+      "category": "auth-scheme-provider",
+      "id": "auth-scheme-supported-with-prefix",
+      "documentation": "A supported operation with a prefix parameter uses the prefix.",
+      "given": {
+        "originalAuthSchemes": [
+          "sigv4"
+        ],
+        "operation": "ListObjectsV2",
+        "authSchemeParameters": {
+          "bucket": "bucket",
+          "prefix": "prefix"
+        }
+      },
+      "expected": {
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/prefix"
+        }
+      }
+    },
+    {
+      "category": "auth-scheme-provider",
+      "id": "auth-scheme-supported-with-key",
+      "documentation": "A supported operation with a key parameter uses the key.",
+      "given": {
+        "originalAuthSchemes": [
+          "sigv4"
+        ],
+        "operation": "PutObject",
+        "authSchemeParameters": {
+          "bucket": "bucket",
+          "key": "key"
+        }
+      },
+      "expected": {
+        "identityProperties": {
+          "permission": "WRITE",
+          "prefix": "s3://bucket/key"
+        }
+      }
+    },
+    {
+      "category": "least-common-ancestor",
+      "id": "least-common-ancestor-none",
+      "documentation": "Keys in different top-level folders have an empty least common ancestor.",
+      "input": {
+        "keys": [
+          "A/log.txt",
+          "B/log.txt",
+          "C/log.txt"
+        ]
+      },
+      "expected": {
+        "leastCommonAncestor": ""
+      }
+    },
+    {
+      "category": "least-common-ancestor",
+      "id": "least-common-ancestor-root-level",
+      "documentation": "Keys that share a top-level folder have that folder as least common ancestor.",
+      "input": {
+        "keys": [
+          "A/A/log.txt",
+          "A/B/log.txt",
+          "A/C/log.txt"
+        ]
+      },
+      "expected": {
+        "leastCommonAncestor": "A/"
+      }
+    },
+    {
+      "category": "least-common-ancestor",
+      "id": "least-common-ancestor-next-to-root",
+      "documentation": "Keys that share a character prefix inside a folder have that prefix as least common ancestor.",
+      "input": {
+        "keys": [
+          "A/path12/log.txt",
+          "A/path34/B/log.txt",
+          "A/path56/C/log.txt"
+        ]
+      },
+      "expected": {
+        "leastCommonAncestor": "A/path"
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-passes-through-without-access-grants-properties",
+      "documentation": "An identity whose request has no permission and prefix properties is returned as resolved, with no service calls.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": false
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": null
+      },
+      "expected": {
+        "calls": [],
+        "identity": {
+          "accessKeyId": "AKIDEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-region-from-successful-head-bucket",
+      "documentation": "With cross region bucket access, the bucket region from a successful HeadBucket response is used for the S3 Control client.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": true
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "status": 200,
+            "body": {
+              "BucketRegion": "us-east-1"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "region": "us-west-2",
+            "input": {
+              "Bucket": "bucket"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-region-from-head-bucket-error-header",
+      "documentation": "With cross region bucket access, the bucket region from the x-amz-bucket-region header of a HeadBucket error is used for the S3 Control client.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": true
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "status": 301,
+            "headers": {
+              "x-amz-bucket-region": "us-east-1"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "region": "us-west-2",
+            "input": {
+              "Bucket": "bucket"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-account-id-from-identity",
+      "documentation": "An account ID on the resolved identity is used directly and STS is not called.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": false
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-account-id-from-get-caller-identity",
+      "documentation": "An identity without an account ID gets one from STS GetCallerIdentity.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": false
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "sts",
+            "operation": "GetCallerIdentity",
+            "status": 200,
+            "body": {
+              "Account": "111122223333"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "sts",
+            "operation": "GetCallerIdentity",
+            "region": "us-west-2",
+            "input": {}
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-get-data-access-uses-bucket-owner-and-privilege",
+      "documentation": "GetDataAccess is called with the bucket owner's account ID from AccessGrantsInstanceArn, the permission and the configured privilege.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "privilege": "Minimal",
+          "crossRegionBucketAccess": false
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ",
+              "Privilege": "Minimal"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-fallback-on-access-denied",
+      "documentation": "When GetDataAccess is denied and fallback is enabled, the originally configured credentials are returned.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": true,
+          "crossRegionBucketAccess": false
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE",
+          "accountId": "111122223333"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "mockResponses": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 403,
+            "body": {
+              "Code": "AccessDenied"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-west-2",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "AKIDEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "identity-provider",
+      "id": "identity-provider-uses-user-provided-s3-and-sts-clients",
+      "documentation": "S3 and STS clients supplied by the caller make the HeadBucket and GetCallerIdentity calls, and no new clients are created for them.",
+      "given": {
+        "s3ClientRegion": "us-west-2",
+        "options": {
+          "fallback": false,
+          "crossRegionBucketAccess": true
+        },
+        "originalIdentity": {
+          "accessKeyId": "AKIDEXAMPLE"
+        },
+        "identityProperties": {
+          "permission": "READ",
+          "prefix": "s3://bucket/folder/file"
+        },
+        "userProvidedClients": [
+          "s3",
+          "sts"
+        ],
+        "mockResponses": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "status": 200,
+            "body": {
+              "BucketRegion": "us-east-1"
+            }
+          },
+          {
+            "service": "sts",
+            "operation": "GetCallerIdentity",
+            "status": 200,
+            "body": {
+              "Account": "111122223333"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "status": 200,
+            "body": {
+              "AccessGrantsInstanceArn": "arn:aws:s3:us-east-1:444455556666:access-grants/default"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "status": 200,
+            "body": {
+              "Credentials": {
+                "AccessKeyId": "ASIAGRANTEXAMPLE",
+                "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                "SessionToken": "GRANTSESSIONTOKEN",
+                "Expiration": "3025-09-14T04:05:45Z"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "service": "s3",
+            "operation": "HeadBucket",
+            "client": "user-provided",
+            "input": {
+              "Bucket": "bucket"
+            }
+          },
+          {
+            "service": "sts",
+            "operation": "GetCallerIdentity",
+            "client": "user-provided",
+            "input": {}
+          },
+          {
+            "service": "s3control",
+            "operation": "GetAccessGrantsInstanceForPrefix",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "111122223333",
+              "S3Prefix": "s3://bucket/folder/file"
+            }
+          },
+          {
+            "service": "s3control",
+            "operation": "GetDataAccess",
+            "region": "us-east-1",
+            "input": {
+              "AccountId": "444455556666",
+              "Target": "s3://bucket/folder/file",
+              "Permission": "READ"
+            }
+          }
+        ],
+        "identity": {
+          "accessKeyId": "ASIAGRANTEXAMPLE"
+        }
+      }
+    },
+    {
+      "category": "bucket-region-cache",
+      "id": "bucket-region-cache",
+      "documentation": "The bucket region cache calls HeadBucket once per bucket and answers repeat lookups from the cache. The last step applies only to SDKs whose cache is shared across client regions.",
+      "steps": [
+        {
+          "given": {
+            "s3ClientRegion": "us-west-2",
+            "bucket": "bucket1",
+            "headBucketResponse": {
+              "kind": "error",
+              "bucketRegion": "us-east-1"
+            }
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "headBucketCalled": true,
+            "resolvedRegion": "us-east-1"
+          }
+        },
+        {
+          "given": {
+            "s3ClientRegion": "us-west-2",
+            "bucket": "bucket2",
+            "headBucketResponse": {
+              "kind": "success",
+              "bucketRegion": "us-west-2"
+            }
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "headBucketCalled": true,
+            "resolvedRegion": "us-west-2"
+          }
+        },
+        {
+          "given": {
+            "s3ClientRegion": "us-west-2",
+            "bucket": "bucket1"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "headBucketCalled": false,
+            "resolvedRegion": "us-east-1"
+          }
+        },
+        {
+          "optional": true,
+          "given": {
+            "s3ClientRegion": "us-east-1",
+            "bucket": "bucket1"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "headBucketCalled": false,
+            "resolvedRegion": "us-east-1"
+          }
+        }
+      ]
+    },
+    {
+      "category": "regional-s3-control-cache",
+      "id": "regional-s3-control-cache",
+      "documentation": "The regional S3 Control cache creates one S3 Control client per bucket region and reuses it.",
+      "steps": [
+        {
+          "given": {
+            "bucketRegion": "us-west-2"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "clientCreated": true,
+            "clientRegion": "us-west-2"
+          }
+        },
+        {
+          "given": {
+            "bucketRegion": "us-west-2"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "clientCreated": false,
+            "clientRegion": "us-west-2"
+          }
+        },
+        {
+          "given": {
+            "bucketRegion": "us-east-1"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "clientCreated": true,
+            "clientRegion": "us-east-1"
+          }
+        }
+      ]
+    },
+    {
+      "category": "account-id-cache",
+      "id": "account-id-cache",
+      "documentation": "The account ID cache calls GetAccessGrantsInstanceForPrefix once per bucket and answers repeat lookups from the cache.",
+      "steps": [
+        {
+          "given": {
+            "bucket": "bucket1",
+            "bucketOwnerAccountId": "123"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "getAccessGrantsInstanceForPrefixCalled": true,
+            "resolvedAccountId": "123"
+          }
+        },
+        {
+          "given": {
+            "bucket": "bucket2",
+            "bucketOwnerAccountId": "456"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "getAccessGrantsInstanceForPrefixCalled": true,
+            "resolvedAccountId": "456"
+          }
+        },
+        {
+          "given": {
+            "bucket": "bucket1"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "getAccessGrantsInstanceForPrefixCalled": false,
+            "resolvedAccountId": "123"
+          }
+        }
+      ]
+    },
+    {
+      "category": "access-grants-cache",
+      "id": "access-grants-cache",
+      "documentation": "The Access Grants cache is keyed by credentials, permission and prefix, and a grant for s3://bucket/folder/* serves later lookups under it.",
+      "given": {
+        "grantScope": "s3://bucket/folder/*"
+      },
+      "steps": [
+        {
+          "given": {
+            "credentials": "Creds1",
+            "permission": "READ",
+            "prefix": "s3://bucket/folder/subfolder/file",
+            "getDataAccessReturns": "Identity1"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "getDataAccessCalled": true,
+            "resolvedIdentity": "Identity1"
+          }
+        },
+        {
+          "given": {
+            "credentials": "Creds1",
+            "permission": "READ",
+            "prefix": "s3://bucket/folder/file"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "getDataAccessCalled": false,
+            "resolvedIdentity": "Identity1"
+          }
+        },
+        {
+          "given": {
+            "credentials": "Creds2",
+            "permission": "READ",
+            "prefix": "s3://bucket/folder/file",
+            "getDataAccessReturns": "Identity2"
+          },
+          "expected": {
+            "cacheResult": "miss",
+            "getDataAccessCalled": true,
+            "resolvedIdentity": "Identity2"
+          }
+        },
+        {
+          "given": {
+            "credentials": "Creds1",
+            "permission": "READWRITE",
+            "prefix": "s3://bucket/folder/file"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "getDataAccessCalled": false,
+            "resolvedIdentity": "Identity1"
+          }
+        },
+        {
+          "given": {
+            "credentials": "Creds1",
+            "permission": "READ",
+            "prefix": "s3://bucket/fold"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "getDataAccessCalled": false,
+            "resolvedIdentity": "Identity1"
+          }
+        },
+        {
+          "given": {
+            "credentials": "Creds1",
+            "permission": "READWRITE",
+            "prefix": "s3://bucket/fold"
+          },
+          "expected": {
+            "cacheResult": "hit",
+            "getDataAccessCalled": false,
+            "resolvedIdentity": "Identity1"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -115,3 +115,15 @@ Expiration
 A token from the environment has no expiration. The client does not check it for
 expiry and does not refresh it. The client sends the token, and the service
 returns an error if the token is no longer valid.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `bedrock-token-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/bearer-token-resolvers/tests/bedrock-token-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/bearer-token-resolvers/tests/bedrock-token-tests.schema.json>`__:
+  Service-specific environment bearer token cases for services with the bedrock
+  SigV4 signing name. 5 tests.

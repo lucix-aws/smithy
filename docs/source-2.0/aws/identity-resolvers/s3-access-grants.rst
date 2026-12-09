@@ -442,3 +442,16 @@ its credentials.
 The plugin and its supporting code SHOULD be packaged in a separate library if
 artifact size is a concern. Otherwise, they MAY be distributed in the S3
 package.
+
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `s3-access-grants-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/s3-access-grants-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/s3-access-grants-tests.schema.json>`__:
+  Auth scheme provider output, least common ancestor, identity provider call
+  sequence and cache behavior for the S3 Access Grants identity resolver. 20
+  tests.

@@ -1,0 +1,192 @@
+{
+  "$schema": "sso-token-cache-tests.schema.json",
+  "suite": "sso-token-cache",
+  "version": 1,
+  "documentation": "SSO token provider cases for cached token validation, expiry and refresh. Specified by aws/identity-resolvers/sso.",
+  "tests": [
+    {
+      "id": "valid-token-with-all-fields",
+      "documentation": "An unexpired cached token with all fields is returned without a refresh.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-12-25T21:30:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2022-12-25T13:30:00Z",
+          "refreshToken": "cachedrefreshtoken"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "token": {
+          "token": "cachedtoken",
+          "expiration": "2021-12-25T21:30:00Z"
+        }
+      }
+    },
+    {
+      "id": "minimal-valid-token",
+      "documentation": "An unexpired token with only the required fields is returned without a refresh.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-12-25T21:30:00Z"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "token": {
+          "token": "cachedtoken",
+          "expiration": "2021-12-25T21:30:00Z"
+        }
+      }
+    },
+    {
+      "id": "minimal-expired-token",
+      "documentation": "An expired token with no refresh metadata raises ExpiredToken.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-12-25T13:00:00Z"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "exception": "ExpiredToken"
+      }
+    },
+    {
+      "id": "token-missing-expires-at",
+      "documentation": "A token without expiresAt raises InvalidToken.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "accessToken": "cachedtoken"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "exception": "InvalidToken"
+      }
+    },
+    {
+      "id": "token-missing-access-token",
+      "documentation": "A token without accessToken raises InvalidToken.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "expiresAt": "2021-12-25T13:00:00Z"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "exception": "InvalidToken"
+      }
+    },
+    {
+      "id": "expired-token-refresh-with-refresh-token",
+      "documentation": "An expired token is refreshed, and the new token and new refresh token are written back.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-12-25T13:00:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2022-12-25T13:30:00Z",
+          "refreshToken": "cachedrefreshtoken"
+        },
+        "refreshResponse": {
+          "tokenType": "Bearer",
+          "accessToken": "newtoken",
+          "expiresIn": 28800,
+          "refreshToken": "newrefreshtoken"
+        }
+      },
+      "expected": {
+        "refreshRequested": true,
+        "token": {
+          "token": "newtoken",
+          "expiration": "2021-12-25T21:30:00Z"
+        },
+        "tokenWriteback": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "newtoken",
+          "expiresAt": "2021-12-25T21:30:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2022-12-25T13:30:00Z",
+          "refreshToken": "newrefreshtoken"
+        }
+      }
+    },
+    {
+      "id": "expired-token-refresh-without-new-refresh-token",
+      "documentation": "When the refresh response has no refresh token, the old refresh token is not written back.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-12-25T13:00:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2022-12-25T13:30:00Z",
+          "refreshToken": "cachedrefreshtoken"
+        },
+        "refreshResponse": {
+          "tokenType": "Bearer",
+          "accessToken": "newtoken",
+          "expiresIn": 28800
+        }
+      },
+      "expected": {
+        "refreshRequested": true,
+        "token": {
+          "token": "newtoken",
+          "expiration": "2021-12-25T21:30:00Z"
+        },
+        "tokenWriteback": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "newtoken",
+          "expiresAt": "2021-12-25T21:30:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2022-12-25T13:30:00Z"
+        }
+      }
+    },
+    {
+      "id": "expired-token-and-expired-registration",
+      "documentation": "An expired token whose client registration is also expired raises ExpiredToken and makes no refresh request.",
+      "given": {
+        "currentTime": "2021-12-25T13:30:00Z",
+        "cachedToken": {
+          "startUrl": "https://d-123.awsapps.com/start",
+          "region": "us-west-2",
+          "accessToken": "cachedtoken",
+          "expiresAt": "2021-10-25T13:00:00Z",
+          "clientId": "clientid",
+          "clientSecret": "YSBzZWNyZXQ=",
+          "registrationExpiresAt": "2021-11-25T13:30:00Z",
+          "refreshToken": "cachedrefreshtoken"
+        }
+      },
+      "expected": {
+        "refreshRequested": false,
+        "exception": "ExpiredToken"
+      }
+    }
+  ]
+}

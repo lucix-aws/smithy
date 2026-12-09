@@ -351,3 +351,15 @@ the top level credentials have expired (profile ``A`` in the examples above).
 When refreshing, the client SHOULD refresh each profile in the same order in
 which it first acquired them: the credentials of the deepest role assumption
 first, and the credentials of the top level profile last.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `assume-role-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/assume-role-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/identity-resolvers/tests/assume-role-tests.schema.json>`__:
+  Assume role cases: source_profile and credential_source resolution, AssumeRole
+  parameters, profile chaining, and invalid configurations. 26 tests.

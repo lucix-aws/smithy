@@ -1,0 +1,431 @@
+{
+  "$schema": "assume-role-tests.schema.json",
+  "suite": "assume-role-credentials",
+  "version": 1,
+  "documentation": "Assume role cases: source_profile and credential_source resolution, AssumeRole parameters, profile chaining, and invalid configurations. Specified by aws/identity-resolvers/assume-role.",
+  "tests": [
+    {
+      "id": "base-case",
+      "documentation": "A profile with a source profile of static credentials assumes the role with those credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\naws_secret_access_key = def456\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "abc123",
+              "secretAccessKey": "def456"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "first-profile-contains-credentials",
+      "documentation": "Static credentials on the first profile are ignored in favor of the source profile credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\naws_access_key_id = abc123\naws_secret_access_key = def456\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\naws_access_key_id = ghi890\naws_secret_access_key = jkl123\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "ghi890",
+              "secretAccessKey": "jkl123"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "role-session-name-provided",
+      "documentation": "role_session_name is sent as the RoleSessionName.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nrole_session_name = my_session_name\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\naws_secret_access_key = def456\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "abc123",
+              "secretAccessKey": "def456"
+            },
+            "roleSessionName": "my_session_name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "external-id-provided",
+      "documentation": "external_id is sent as the ExternalId.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nexternal_id = my_external_id\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\naws_secret_access_key = def456\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "abc123",
+              "secretAccessKey": "def456"
+            },
+            "externalId": "my_external_id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mfa-serial-provided",
+      "documentation": "mfa_serial causes a prompt for a token code, and both are sent in the AssumeRole call.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nmfa_serial = arn:aws:iam::123456789012:mfa/user\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\naws_secret_access_key = def456\n",
+        "mfaTokenCode": "123456"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "abc123",
+              "secretAccessKey": "def456"
+            },
+            "serialNumber": "arn:aws:iam::123456789012:mfa/user",
+            "tokenCode": "123456"
+          }
+        ]
+      }
+    },
+    {
+      "id": "profile-references-itself",
+      "documentation": "A profile with static credentials can name itself as source_profile and assumes the role with its own credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\naws_access_key_id = abc123\naws_secret_access_key = def456\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = A\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "abc123",
+              "secretAccessKey": "def456"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "credential-source-ec2-instance-metadata",
+      "documentation": "credential_source = Ec2InstanceMetadata assumes the role with the instance metadata credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Ec2InstanceMetadata\n",
+        "imdsCredentials": {
+          "AccessKeyId": "akid",
+          "SecretAccessKey": "skid",
+          "Token": "token"
+        }
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "akid",
+              "secretAccessKey": "skid",
+              "sessionToken": "token"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "credential-source-environment",
+      "documentation": "credential_source = Environment assumes the role with the credentials from environment variables.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Environment\n",
+        "env": {
+          "AWS_ACCESS_KEY_ID": "akid",
+          "AWS_SECRET_ACCESS_KEY": "skid"
+        }
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "akid",
+              "secretAccessKey": "skid"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "credential-source-ecs-container",
+      "documentation": "credential_source = EcsContainer assumes the role with the container credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = EcsContainer\n",
+        "containerCredentials": {
+          "AccessKeyId": "akid",
+          "SecretAccessKey": "skid",
+          "Token": "token",
+          "Expiration": "2034-01-01T00:00:00"
+        }
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "akid",
+              "secretAccessKey": "skid",
+              "sessionToken": "token"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-source-profile-or-credential-source",
+      "documentation": "A profile with role_arn and neither source_profile nor credential_source fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\n"
+      },
+      "expected": {
+        "error": "missing-source"
+      }
+    },
+    {
+      "id": "both-source-profile-and-credential-source",
+      "documentation": "A profile with both source_profile and credential_source fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Environment\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\naws_secret_access_key = def456\n"
+      },
+      "expected": {
+        "error": "conflicting-source"
+      }
+    },
+    {
+      "id": "source-profile-secret-access-key-missing",
+      "documentation": "A source profile with only aws_access_key_id fails with partial credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\naws_access_key_id = abc123\n"
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "source-profile-access-key-id-missing",
+      "documentation": "A source profile with only aws_secret_access_key fails with partial credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\naws_secret_access_key = def456\n"
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "source-profile-both-keys-missing",
+      "documentation": "A source profile with neither static key fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\n"
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "source-profile-does-not-exist",
+      "documentation": "A source_profile that names a missing profile fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n"
+      },
+      "expected": {
+        "error": "profile-not-found"
+      }
+    },
+    {
+      "id": "imds-credential-source-returns-nothing",
+      "documentation": "Ec2InstanceMetadata that returns an empty document fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Ec2InstanceMetadata\n",
+        "imdsCredentials": {}
+      },
+      "expected": {
+        "error": "no-credentials"
+      }
+    },
+    {
+      "id": "environment-credential-source-returns-nothing",
+      "documentation": "Environment with no credential variables set fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Environment\n",
+        "env": {}
+      },
+      "expected": {
+        "error": "no-credentials"
+      }
+    },
+    {
+      "id": "ecs-credential-source-returns-nothing",
+      "documentation": "EcsContainer that returns an empty document fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = EcsContainer\n",
+        "containerCredentials": {}
+      },
+      "expected": {
+        "error": "no-credentials"
+      }
+    },
+    {
+      "id": "imds-credential-source-returns-partial-credentials",
+      "documentation": "Ec2InstanceMetadata that returns only AccessKeyId fails with partial credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Ec2InstanceMetadata\n",
+        "imdsCredentials": {
+          "AccessKeyId": "akid"
+        }
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "environment-credential-source-returns-partial-credentials",
+      "documentation": "Environment with only AWS_ACCESS_KEY_ID set fails with partial credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = Environment\n",
+        "env": {
+          "AWS_ACCESS_KEY_ID": "akid"
+        }
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "ecs-credential-source-returns-partial-credentials",
+      "documentation": "EcsContainer that returns only AccessKeyId fails with partial credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = EcsContainer\n",
+        "containerCredentials": {
+          "AccessKeyId": "akid"
+        }
+      },
+      "expected": {
+        "error": "partial-credentials"
+      }
+    },
+    {
+      "id": "credential-source-not-supported",
+      "documentation": "A credential_source value the SDK does not support fails.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\ncredential_source = CustomUnsupportedProvider\n"
+      },
+      "expected": {
+        "error": "unsupported-credential-source"
+      }
+    },
+    {
+      "id": "chained-assume-role-profiles",
+      "documentation": "Role assumption chains through source profiles, using each result as the credentials for the next call.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\nrole_arn = arn:aws:iam::123456789:role/RoleB\nsource_profile = C\n\n[profile C]\naws_access_key_id = mno456\naws_secret_access_key = pqr789\n",
+        "assumeRoleResults": {
+          "arn:aws:iam::123456789:role/RoleB": {
+            "accessKeyId": "ASIAROLEBEXAMPLE",
+            "secretAccessKey": "role-b-secret",
+            "sessionToken": "role-b-token"
+          }
+        }
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleB",
+            "credentials": {
+              "accessKeyId": "mno456",
+              "secretAccessKey": "pqr789"
+            }
+          },
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "ASIAROLEBEXAMPLE",
+              "secretAccessKey": "role-b-secret",
+              "sessionToken": "role-b-token"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "chained-profiles-stop-at-static-credentials",
+      "documentation": "The chain stops at the first source profile with static credentials, even if that profile also has role configuration.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\naws_access_key_id = abc123\naws_secret_access_key = def456\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\naws_access_key_id = ghi890\naws_secret_access_key = jkl123\nrole_arn = arn:aws:iam::123456789:role/RoleB\nsource_profile = C\n\n[profile C]\naws_access_key_id = mno456\naws_secret_access_key = pqr789\n"
+      },
+      "expected": {
+        "assumeRoleCalls": [
+          {
+            "roleArn": "arn:aws:iam::123456789:role/RoleA",
+            "credentials": {
+              "accessKeyId": "ghi890",
+              "secretAccessKey": "jkl123"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "chained-profiles-loop",
+      "documentation": "Source profiles that reference each other fail as a circular reference.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\nrole_arn = arn:aws:iam::123456789:role/RoleB\nsource_profile = A\n"
+      },
+      "expected": {
+        "error": "circular-reference"
+      }
+    },
+    {
+      "id": "chained-profiles-loop-with-static-credentials",
+      "documentation": "A circular reference fails even when the first profile has static credentials.",
+      "given": {
+        "profile": "A",
+        "configFile": "[profile A]\naws_access_key_id = abc123\naws_secret_access_key = def456\nrole_arn = arn:aws:iam::123456789:role/RoleA\nsource_profile = B\n\n[profile B]\nrole_arn = arn:aws:iam::123456789:role/RoleB\nsource_profile = A\n"
+      },
+      "expected": {
+        "error": "circular-reference"
+      }
+    }
+  ]
+}

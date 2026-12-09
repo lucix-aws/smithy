@@ -1,0 +1,757 @@
+{
+  "$schema": "defaults-modes-tests.schema.json",
+  "suite": "defaults-modes",
+  "version": 1,
+  "documentation": "Resolution of the defaults mode, the option defaults each mode provides, auto mode detection, and the precedence of resolved option values. Specified by aws/client-customizations/defaults-modes.",
+  "tests": [
+    {
+      "id": "mode-client-configuration-wins",
+      "documentation": "A mode set in client configuration takes precedence over the environment variable and the configuration file.",
+      "category": "mode-resolution",
+      "given": {
+        "clientConfiguration": {
+          "defaultsMode": "standard"
+        },
+        "environment": {
+          "AWS_DEFAULTS_MODE": "in-region"
+        },
+        "configurationFile": "[default]\ndefaults_mode = mobile",
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "mode": "standard"
+      }
+    },
+    {
+      "id": "mode-environment-variable-wins-over-config-file",
+      "documentation": "The environment variable takes precedence over the configuration file.",
+      "category": "mode-resolution",
+      "given": {
+        "environment": {
+          "AWS_DEFAULTS_MODE": "in-region"
+        },
+        "configurationFile": "[default]\ndefaults_mode = cross-region",
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "mode": "in-region"
+      }
+    },
+    {
+      "id": "mode-config-file",
+      "documentation": "The configuration file value is used when nothing else is set.",
+      "category": "mode-resolution",
+      "given": {
+        "configurationFile": "[default]\ndefaults_mode = cross-region",
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "mode": "cross-region"
+      }
+    },
+    {
+      "id": "mode-value-is-case-insensitive",
+      "documentation": "A mode value is matched without regard to case.",
+      "category": "mode-resolution",
+      "given": {
+        "configurationFile": "[default]\ndefaults_mode = StAnDArD",
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "mode": "standard"
+      }
+    },
+    {
+      "id": "mode-unsupported-value-fails",
+      "documentation": "An unsupported mode value fails with an error.",
+      "category": "mode-resolution",
+      "given": {
+        "configurationFile": "[default]\ndefaults_mode = random",
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "error": "unsupported-defaults-mode"
+      }
+    },
+    {
+      "id": "mode-unset-existing-client-is-legacy",
+      "documentation": "With no source set, a client that existed before defaults modes resolves `legacy`.",
+      "category": "mode-resolution",
+      "given": {
+        "clientGeneration": "existing"
+      },
+      "expected": {
+        "mode": "legacy"
+      }
+    },
+    {
+      "id": "mode-unset-new-major-version-is-standard",
+      "documentation": "With no source set, a new major version of a client resolves `standard`.",
+      "category": "mode-resolution",
+      "given": {
+        "clientGeneration": "new-major-version"
+      },
+      "expected": {
+        "mode": "standard"
+      }
+    },
+    {
+      "id": "defaults-standard",
+      "documentation": "The `standard` mode multiplies the base timeouts by 2.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1000,
+            "tlsNegotiationTimeoutInMillis": 1000
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "add": 10000
+              },
+              "retryMode": {
+                "override": "adaptive"
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = standard"
+      },
+      "expected": {
+        "options": {
+          "connectTimeoutInMillis": 2000,
+          "tlsNegotiationTimeoutInMillis": 2000,
+          "stsRegionalEndpoints": "regional",
+          "s3UsEast1RegionalEndpoints": "regional",
+          "retryMode": "standard"
+        }
+      }
+    },
+    {
+      "id": "defaults-in-region",
+      "documentation": "The `in-region` mode multiplies the base timeouts by 1.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1000,
+            "tlsNegotiationTimeoutInMillis": 1000
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "add": 10000
+              },
+              "retryMode": {
+                "override": "adaptive"
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = in-region"
+      },
+      "expected": {
+        "options": {
+          "connectTimeoutInMillis": 1000,
+          "tlsNegotiationTimeoutInMillis": 1000,
+          "stsRegionalEndpoints": "regional",
+          "s3UsEast1RegionalEndpoints": "regional",
+          "retryMode": "standard"
+        }
+      }
+    },
+    {
+      "id": "defaults-cross-region",
+      "documentation": "The `cross-region` mode multiplies the base timeouts by 2.8.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1000,
+            "tlsNegotiationTimeoutInMillis": 1000
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "add": 10000
+              },
+              "retryMode": {
+                "override": "adaptive"
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = cross-region"
+      },
+      "expected": {
+        "options": {
+          "connectTimeoutInMillis": 2800,
+          "tlsNegotiationTimeoutInMillis": 2800,
+          "stsRegionalEndpoints": "regional",
+          "s3UsEast1RegionalEndpoints": "regional",
+          "retryMode": "standard"
+        }
+      }
+    },
+    {
+      "id": "defaults-mobile",
+      "documentation": "The `mobile` mode overrides the connect timeout, adds to the TLS negotiation timeout and overrides the retry mode.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1000,
+            "tlsNegotiationTimeoutInMillis": 1000
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "add": 10000
+              },
+              "retryMode": {
+                "override": "adaptive"
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = mobile"
+      },
+      "expected": {
+        "options": {
+          "connectTimeoutInMillis": 10000,
+          "tlsNegotiationTimeoutInMillis": 10000,
+          "stsRegionalEndpoints": "regional",
+          "s3UsEast1RegionalEndpoints": "regional",
+          "retryMode": "adaptive"
+        }
+      }
+    },
+    {
+      "id": "defaults-legacy",
+      "documentation": "The `legacy` mode resolves every option to the existing default of the client.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1000,
+            "tlsNegotiationTimeoutInMillis": 1000
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "add": 10000
+              },
+              "retryMode": {
+                "override": "adaptive"
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = legacy"
+      },
+      "expected": {
+        "usesExistingDefaults": true
+      }
+    },
+    {
+      "id": "defaults-in-region-illustrative-definitions",
+      "documentation": "With the illustrative definitions and `in-region` configured, an S3 client resolves 1100 ms timeouts and the regional us-east-1 endpoint.",
+      "category": "defaults-resolution",
+      "given": {
+        "definitions": {
+          "version": 1,
+          "base": {
+            "retryMode": "standard",
+            "stsRegionalEndpoints": "regional",
+            "s3UsEast1RegionalEndpoints": "regional",
+            "connectTimeoutInMillis": 1100,
+            "tlsNegotiationTimeoutInMillis": 1100,
+            "socketReadTimeoutInMillis": 11000,
+            "maxConnectionsPerHost": 110
+          },
+          "modes": {
+            "standard": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "in-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 1
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 1
+              }
+            },
+            "cross-region": {
+              "connectTimeoutInMillis": {
+                "multiply": 2.8
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "multiply": 2.8
+              }
+            },
+            "mobile": {
+              "connectTimeoutInMillis": {
+                "override": 10000
+              },
+              "tlsNegotiationTimeoutInMillis": {
+                "override": 10000
+              }
+            }
+          },
+          "documentation": {
+            "modes": {
+              "standard": "PLACEHOLDER",
+              "in-region": "PLACEHOLDER",
+              "cross-region": "PLACEHOLDER",
+              "mobile": "PLACEHOLDER",
+              "auto": "PLACEHOLDER",
+              "legacy": "PLACEHOLDER"
+            },
+            "configuration": {
+              "retryMode": "PLACEHOLDER",
+              "stsRegionalEndpoints": "PLACEHOLDER",
+              "s3UsEast1RegionalEndpoints": "PLACEHOLDER",
+              "connectTimeoutInMillis": "PLACEHOLDER",
+              "tlsNegotiationTimeoutInMillis": "PLACEHOLDER",
+              "socketReadTimeoutInMillis": "PLACEHOLDER",
+              "maxConnectionsPerHost": "PLACEHOLDER"
+            }
+          }
+        },
+        "configurationFile": "[default]\ndefaults_mode = in-region"
+      },
+      "expected": {
+        "options": {
+          "connectTimeoutInMillis": 1100,
+          "tlsNegotiationTimeoutInMillis": 1100,
+          "s3UsEast1RegionalEndpoints": "regional"
+        }
+      }
+    },
+    {
+      "id": "auto-mobile-device",
+      "documentation": "A mobile operating system resolves `mobile` before any region check.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "mobile",
+        "environment": {
+          "AWS_EXECUTION_ENV": "AWS_Lambda_java8",
+          "AWS_REGION": "us-east-1"
+        },
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "mode": "mobile",
+        "imdsQueried": false
+      }
+    },
+    {
+      "id": "auto-execution-env-region-matches-client",
+      "documentation": "In an AWS execution environment, `AWS_REGION` equal to the client region resolves `in-region`.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EXECUTION_ENV": "AWS_Lambda_java8",
+          "AWS_REGION": "us-east-1"
+        },
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "mode": "in-region",
+        "imdsQueried": false
+      }
+    },
+    {
+      "id": "auto-execution-env-default-region-differs-from-client",
+      "documentation": "In an AWS execution environment, `AWS_DEFAULT_REGION` is read when `AWS_REGION` is unset, and a different client region resolves `cross-region`.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EXECUTION_ENV": "AWS_Lambda_java8",
+          "AWS_DEFAULT_REGION": "us-west-2"
+        },
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "mode": "cross-region",
+        "imdsQueried": false
+      }
+    },
+    {
+      "id": "auto-execution-env-without-region-variables-uses-imds",
+      "documentation": "In an AWS execution environment without region variables, the region from IMDSv2 is compared with the client region.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EXECUTION_ENV": "AWS_Lambda_java8"
+        },
+        "clientRegion": "us-east-1",
+        "imdsResponse": {
+          "region": "us-west-2"
+        }
+      },
+      "expected": {
+        "mode": "cross-region",
+        "imdsQueried": true
+      }
+    },
+    {
+      "id": "auto-region-variables-ignored-without-execution-env",
+      "documentation": "Without `AWS_EXECUTION_ENV`, `AWS_REGION` is not trusted and the region comes from IMDSv2.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_REGION": "us-east-1"
+        },
+        "clientRegion": "us-east-1",
+        "imdsResponse": {
+          "region": "us-east-1"
+        }
+      },
+      "expected": {
+        "mode": "in-region",
+        "imdsQueried": true
+      }
+    },
+    {
+      "id": "auto-imds-region-differs-from-client",
+      "documentation": "With IMDS enabled, a region from IMDSv2 that differs from the client region resolves `cross-region`.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EC2_METADATA_DISABLED": "false"
+        },
+        "clientRegion": "us-east-1",
+        "imdsResponse": {
+          "region": "us-west-2"
+        }
+      },
+      "expected": {
+        "mode": "cross-region",
+        "imdsQueried": true
+      }
+    },
+    {
+      "id": "auto-imds-connect-timeout-falls-back-to-standard",
+      "documentation": "An IMDSv2 connect timeout leaves the region undetermined and resolves `standard`.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EC2_METADATA_DISABLED": "false"
+        },
+        "clientRegion": "us-west-2",
+        "imdsResponse": {
+          "error": "connect-timeout"
+        }
+      },
+      "expected": {
+        "mode": "standard",
+        "imdsQueried": true
+      }
+    },
+    {
+      "id": "auto-imds-disabled-falls-back-to-standard",
+      "documentation": "With IMDS disabled and no region from the environment, the mode is `standard`.",
+      "category": "auto-mode",
+      "given": {
+        "operatingSystem": "non-mobile",
+        "environment": {
+          "AWS_EC2_METADATA_DISABLED": "true"
+        },
+        "clientRegion": "us-west-2"
+      },
+      "expected": {
+        "mode": "standard",
+        "imdsQueried": false
+      }
+    },
+    {
+      "id": "precedence-client-configuration-wins",
+      "documentation": "A connect timeout set in client configuration wins over the defaults mode value and the legacy default.",
+      "category": "value-precedence",
+      "given": {
+        "legacyDefaultConnectTimeoutInMillis": 10000,
+        "clientConfigurationConnectTimeoutInMillis": 1000,
+        "defaultsModeConnectTimeoutInMillis": 600
+      },
+      "expected": {
+        "connectTimeoutInMillis": 1000
+      }
+    },
+    {
+      "id": "precedence-defaults-mode-over-legacy",
+      "documentation": "The defaults mode value wins over the legacy default when client configuration is unset.",
+      "category": "value-precedence",
+      "given": {
+        "legacyDefaultConnectTimeoutInMillis": 10000,
+        "defaultsModeConnectTimeoutInMillis": 2000
+      },
+      "expected": {
+        "connectTimeoutInMillis": 2000
+      }
+    },
+    {
+      "id": "precedence-legacy-default-last",
+      "documentation": "The legacy default applies when neither client configuration nor the defaults mode provides a value.",
+      "category": "value-precedence",
+      "given": {
+        "legacyDefaultConnectTimeoutInMillis": 1000
+      },
+      "expected": {
+        "connectTimeoutInMillis": 1000
+      }
+    }
+  ]
+}

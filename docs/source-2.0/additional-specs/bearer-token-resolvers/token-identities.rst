@@ -138,3 +138,14 @@ expire and can be refreshed:
 A client that supports asynchronous refresh SHOULD use a refresh and retry
 strategy that does not block operation calls, for example by eagerly
 refreshing the token in the background.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `bearer-signing-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/bearer-token-resolvers/tests/bearer-signing-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/bearer-token-resolvers/tests/bearer-signing-tests.schema.json>`__:
+  Bearer authorization header cases for resolved and missing tokens. 4 tests.

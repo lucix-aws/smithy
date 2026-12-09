@@ -329,3 +329,18 @@ A client MUST give users a way to determine where the configured endpoint URL
 came from. A client that writes log output MUST NOT write messages that contain
 the configured endpoint URL at any level above trace, which is the most verbose
 level of the language.
+
+----------
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `endpoint-url-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/endpoint-url-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/endpoint-url-tests.schema.json>`__:
+  Environment variable and services section names derived from service IDs,
+  endpoint URLs read from environment variables and the shared configuration
+  file, the resolution order, and the option that ignores configured endpoint
+  URLs. 56 tests.

@@ -1,0 +1,237 @@
+{
+  "$schema": "user-agent-2.1-business-metrics-encoding-tests.schema.json",
+  "suite": "user-agent-business-metrics-encoding",
+  "version": 1,
+  "documentation": "Vectors for business metric values and for the comma separated list in the m section of the User-Agent header. Specified by aws/client-customizations/user-agent.",
+  "tests": [
+    {
+      "id": "metric-number-1",
+      "documentation": "The first metric has the value A.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 1
+      },
+      "expected": {
+        "metricId": "A"
+      }
+    },
+    {
+      "id": "metric-number-2",
+      "documentation": "The second metric has the value B.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 2
+      },
+      "expected": {
+        "metricId": "B"
+      }
+    },
+    {
+      "id": "metric-number-26",
+      "documentation": "The 26th metric has the value Z, the last upper case digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 26
+      },
+      "expected": {
+        "metricId": "Z"
+      }
+    },
+    {
+      "id": "metric-number-27",
+      "documentation": "The 27th metric has the value a, the first lower case digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 27
+      },
+      "expected": {
+        "metricId": "a"
+      }
+    },
+    {
+      "id": "metric-number-52",
+      "documentation": "The 52nd metric has the value z, the last lower case digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 52
+      },
+      "expected": {
+        "metricId": "z"
+      }
+    },
+    {
+      "id": "metric-number-53",
+      "documentation": "The 53rd metric has the value 0, the first decimal digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 53
+      },
+      "expected": {
+        "metricId": "0"
+      }
+    },
+    {
+      "id": "metric-number-62",
+      "documentation": "The 62nd metric has the value 9, the last decimal digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 62
+      },
+      "expected": {
+        "metricId": "9"
+      }
+    },
+    {
+      "id": "metric-number-63",
+      "documentation": "The 63rd metric has the value +.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 63
+      },
+      "expected": {
+        "metricId": "+"
+      }
+    },
+    {
+      "id": "metric-number-64",
+      "documentation": "The 64th metric has the value -, the largest single digit.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 64
+      },
+      "expected": {
+        "metricId": "-"
+      }
+    },
+    {
+      "id": "metric-number-65",
+      "documentation": "The 65th metric has the value AA, the first two-digit value.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 65
+      },
+      "expected": {
+        "metricId": "AA"
+      }
+    },
+    {
+      "id": "metric-number-66",
+      "documentation": "The 66th metric has the value AB.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 66
+      },
+      "expected": {
+        "metricId": "AB"
+      }
+    },
+    {
+      "id": "metric-number-128",
+      "documentation": "The 128th metric has the value A-, the largest two-digit value that starts with A.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 128
+      },
+      "expected": {
+        "metricId": "A-"
+      }
+    },
+    {
+      "id": "metric-number-129",
+      "documentation": "The 129th metric has the value BA.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 129
+      },
+      "expected": {
+        "metricId": "BA"
+      }
+    },
+    {
+      "id": "metric-number-350",
+      "documentation": "The 350th metric has the value Ed, the largest value the SEP assigns.",
+      "type": "metric-id",
+      "given": {
+        "metricNumber": 350
+      },
+      "expected": {
+        "metricId": "Ed"
+      }
+    },
+    {
+      "id": "encode-two-values",
+      "documentation": "Two values are joined with a comma and no spaces or quotes.",
+      "type": "encode-list",
+      "given": {
+        "metricIds": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": {
+        "encoded": "A,B"
+      }
+    },
+    {
+      "id": "encode-single-value",
+      "documentation": "One value encodes as itself with no comma.",
+      "type": "encode-list",
+      "given": {
+        "metricIds": [
+          "A"
+        ]
+      },
+      "expected": {
+        "encoded": "A"
+      }
+    },
+    {
+      "id": "encode-list-at-the-size-limit",
+      "documentation": "A list whose length equals the limit is not truncated.",
+      "type": "encode-list",
+      "given": {
+        "metricIds": [
+          "A",
+          "10BC",
+          "E"
+        ],
+        "maxLengthBytes": 8
+      },
+      "expected": {
+        "encoded": "A,10BC,E"
+      }
+    },
+    {
+      "id": "truncate-drops-last-value-that-does-not-fit",
+      "documentation": "A list one byte over the limit loses its last value.",
+      "type": "encode-list",
+      "given": {
+        "metricIds": [
+          "A",
+          "10BC",
+          "E"
+        ],
+        "maxLengthBytes": 7
+      },
+      "expected": {
+        "encoded": "A,10BC"
+      }
+    },
+    {
+      "id": "truncate-drops-partial-value",
+      "documentation": "Truncation to 5 bytes yields A and not the partial A,10B.",
+      "type": "encode-list",
+      "given": {
+        "metricIds": [
+          "A",
+          "10BC",
+          "E"
+        ],
+        "maxLengthBytes": 5
+      },
+      "expected": {
+        "encoded": "A"
+      }
+    }
+  ]
+}

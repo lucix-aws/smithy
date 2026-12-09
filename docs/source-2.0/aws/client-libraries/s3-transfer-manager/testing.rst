@@ -299,3 +299,42 @@ Multi-object operations
       - Disk
       - 1000 files of 4 KB, 1000 files of 16 MB, 100 files of 5 GB
       - Compute optimized (``c5n``)
+
+----------
+Test cases
+----------
+
+The behavior in this page is checked by these test suites. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `download-directory-cross-platform-compatibility.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-directory-cross-platform-compatibility.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-directory-cross-platform-compatibility.schema.json>`__:
+  S3 transfer manager download directory cross platform compatibility cases. 9
+  tests.
+* `download-directory.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-directory.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-directory.schema.json>`__:
+  S3 transfer manager download directory cases. 10 tests.
+* `download-single-object.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-single-object.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/download-single-object.schema.json>`__:
+  S3 transfer manager download single object cases. 13 tests.
+* `upload-directory-cross-platform-compatibility.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-directory-cross-platform-compatibility.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-directory-cross-platform-compatibility.schema.json>`__:
+  S3 transfer manager upload directory cross platform compatibility cases. 4
+  tests.
+* `upload-directory.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-directory.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-directory.schema.json>`__:
+  S3 transfer manager upload directory cases. 10 tests.
+* `upload-single-object.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-single-object.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/s3-transfer-manager/tests/upload-single-object.schema.json>`__:
+  S3 transfer manager upload single object cases. 10 tests.

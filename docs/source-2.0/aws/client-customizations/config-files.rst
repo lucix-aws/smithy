@@ -645,3 +645,16 @@ Legacy environment variables
 ``AWS_PROFILE`` and ``AWS_REGION``. A client MAY support them. A client that
 supports them MUST give ``AWS_PROFILE`` precedence over ``AWS_DEFAULT_PROFILE``
 and ``AWS_REGION`` precedence over ``AWS_DEFAULT_REGION``.
+
+----------
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `configuration-file-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/configuration-file-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/configuration-file-tests.schema.json>`__:
+  Parsing and merging of the shared configuration and credentials files into
+  profiles, sso-session sections and services sections. 52 tests.

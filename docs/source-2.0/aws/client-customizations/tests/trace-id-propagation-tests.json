@@ -1,0 +1,525 @@
+{
+  "$schema": "trace-id-propagation-tests.schema.json",
+  "suite": "trace-id-propagation",
+  "version": 1,
+  "documentation": "Cases for resolving the X-Ray trace ID from the per-invocation context and the _X_AMZN_TRACE_ID environment variable in AWS Lambda. Specified by aws/client-customizations/trace-id-propagation.",
+  "tests": [
+    {
+      "id": "single-concurrency-reads-environment-variable",
+      "documentation": "Without AWS_LAMBDA_MAX_CONCURRENCY the client sends the trace ID from _X_AMZN_TRACE_ID.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "_X_AMZN_TRACE_ID": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "not-initialized"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "uninitialized-context-reads-environment-variable",
+      "documentation": "With AWS_LAMBDA_MAX_CONCURRENCY set and a runtime that never creates the per-invocation context, the client sends the trace ID from _X_AMZN_TRACE_ID.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2",
+          "_X_AMZN_TRACE_ID": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "not-initialized"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "multi-concurrency-reads-per-invocation-context",
+      "documentation": "With a populated per-invocation context the client sends its trace ID and ignores _X_AMZN_TRACE_ID.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2",
+          "_X_AMZN_TRACE_ID": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "concurrent-invocations-keep-their-own-trace-ids",
+      "documentation": "Two overlapping invocations each send their own trace ID and neither sees the other's.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          },
+          {
+            "name": "invocation-2",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-bbbbbbbbbbbbbbbbbbbbbbbb;Parent=53995c3f42cd8ada;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          },
+          {
+            "name": "call-2",
+            "invocation": "invocation-2",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          },
+          {
+            "name": "call-2",
+            "xAmznTraceId": "Root=1-5759e988-bbbbbbbbbbbbbbbbbbbbbbbb;Parent=53995c3f42cd8ada;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "empty-context-falls-back-to-environment-variable",
+      "documentation": "When reading the per-invocation context yields no value, the client sends the trace ID from _X_AMZN_TRACE_ID.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2",
+          "_X_AMZN_TRACE_ID": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "empty"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-bd862e3fe1be46a994272793;Parent=53995c3f42cd8ad8;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "no-trace-id-omits-header",
+      "documentation": "When the context and _X_AMZN_TRACE_ID are both empty, the client omits X-Amzn-Trace-Id and raises no error.",
+      "languages": [
+        "java",
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "empty"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "handler"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": null
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "child-thread-inherits-trace-id",
+      "documentation": "A thread that handler code creates directly inherits the trace ID and the client sends it from that thread.",
+      "languages": [
+        "java"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "child-thread"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "retry-on-different-thread-keeps-trace-id",
+      "documentation": "A retry that the client sends from a different thread than the first attempt carries the trace ID.",
+      "languages": [
+        "java"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "retry-on-different-thread"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "async-context-propagates-to-promise",
+      "documentation": "The trace ID stored before the handler runs is visible to a request sent from a promise inside the handler.",
+      "languages": [
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "promise"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "async-context-propagates-to-callback",
+      "documentation": "The trace ID stored before the handler runs is visible to a request sent from a callback inside the handler.",
+      "languages": [
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "callback"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "async-context-propagates-to-timer",
+      "documentation": "The trace ID stored before the handler runs is visible to a request sent from a setTimeout timer inside the handler.",
+      "languages": [
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "timer"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    },
+    {
+      "id": "concurrent-async-contexts-do-not-interfere",
+      "documentation": "Two invocations that run in separate asynchronous contexts send their own trace IDs.",
+      "languages": [
+        "nodejs"
+      ],
+      "given": {
+        "environmentVariables": {
+          "AWS_LAMBDA_FUNCTION_NAME": "my-function",
+          "AWS_LAMBDA_MAX_CONCURRENCY": "2"
+        },
+        "invocations": [
+          {
+            "name": "invocation-1",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+            }
+          },
+          {
+            "name": "invocation-2",
+            "context": {
+              "state": "populated",
+              "traceId": "Root=1-5759e988-bbbbbbbbbbbbbbbbbbbbbbbb;Parent=53995c3f42cd8ada;Sampled=1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "calls": [
+          {
+            "name": "call-1",
+            "invocation": "invocation-1",
+            "execution": "promise"
+          },
+          {
+            "name": "call-2",
+            "invocation": "invocation-2",
+            "execution": "timer"
+          }
+        ]
+      },
+      "expected": {
+        "calls": [
+          {
+            "name": "call-1",
+            "xAmznTraceId": "Root=1-5759e988-aaaaaaaaaaaaaaaaaaaaaaaa;Parent=53995c3f42cd8ad9;Sampled=1"
+          },
+          {
+            "name": "call-2",
+            "xAmznTraceId": "Root=1-5759e988-bbbbbbbbbbbbbbbbbbbbbbbb;Parent=53995c3f42cd8ada;Sampled=1"
+          }
+        ],
+        "exceptionRaised": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,842 @@
+{
+  "$schema": "endpoint-url-tests.schema.json",
+  "suite": "endpoint-url-configuration",
+  "version": 1,
+  "documentation": "Environment variable and services section names derived from service IDs, endpoint URLs read from environment variables and the shared configuration file, the resolution order, and the option that ignores configured endpoint URLs. Specified by aws/client-customizations/endpoint-urls.",
+  "tests": [
+    {
+      "id": "names-dynamodb",
+      "documentation": "The service ID `DynamoDB` maps to the environment variable `AWS_ENDPOINT_URL_DYNAMODB` and the services sub-property `dynamodb`.",
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "environmentVariable": "AWS_ENDPOINT_URL_DYNAMODB",
+        "servicesSubPropertyName": "dynamodb"
+      }
+    },
+    {
+      "id": "names-elastic-beanstalk",
+      "documentation": "The service ID `Elastic Beanstalk` maps to the environment variable `AWS_ENDPOINT_URL_ELASTIC_BEANSTALK` and the services sub-property `elastic_beanstalk`.",
+      "input": {
+        "serviceId": "Elastic Beanstalk"
+      },
+      "expected": {
+        "environmentVariable": "AWS_ENDPOINT_URL_ELASTIC_BEANSTALK",
+        "servicesSubPropertyName": "elastic_beanstalk"
+      }
+    },
+    {
+      "id": "names-s3",
+      "documentation": "The service ID `S3` maps to the environment variable `AWS_ENDPOINT_URL_S3` and the services sub-property `s3`.",
+      "input": {
+        "serviceId": "S3"
+      },
+      "expected": {
+        "environmentVariable": "AWS_ENDPOINT_URL_S3",
+        "servicesSubPropertyName": "s3"
+      }
+    },
+    {
+      "id": "names-elastic-load-balancing-v2",
+      "documentation": "The service ID `Elastic Load Balancing v2` maps to the environment variable `AWS_ENDPOINT_URL_ELASTIC_LOAD_BALANCING_V2` and the services sub-property `elastic_load_balancing_v2`.",
+      "input": {
+        "serviceId": "Elastic Load Balancing v2"
+      },
+      "expected": {
+        "environmentVariable": "AWS_ENDPOINT_URL_ELASTIC_LOAD_BALANCING_V2",
+        "servicesSubPropertyName": "elastic_load_balancing_v2"
+      }
+    },
+    {
+      "id": "env-global",
+      "documentation": "`AWS_ENDPOINT_URL` sets the endpoint URL for a service.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://localhost:4567"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:4567"
+      }
+    },
+    {
+      "id": "env-service-specific",
+      "documentation": "`AWS_ENDPOINT_URL_DYNAMODB` sets the endpoint URL for DynamoDB.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://localhost:5678"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:5678"
+      }
+    },
+    {
+      "id": "env-service-specific-multiword-service-id",
+      "documentation": "`AWS_ENDPOINT_URL_ELASTIC_BEANSTALK` sets the endpoint URL for the service ID `Elastic Beanstalk`.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_ELASTIC_BEANSTALK": "http://localhost:5567"
+        }
+      },
+      "input": {
+        "serviceId": "Elastic Beanstalk"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:5567"
+      }
+    },
+    {
+      "id": "env-service-specific-overrides-global",
+      "documentation": "A service-specific environment variable overrides `AWS_ENDPOINT_URL`.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://localhost:4567",
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://localhost:5567"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:5567"
+      }
+    },
+    {
+      "id": "config-format-example-service-specific",
+      "documentation": "A profile that references a services section uses the sub-property endpoint URL of the service.",
+      "given": {
+        "configurationFile": "[profile profile-with-services]\nservices = dev\nendpoint_url = http://localhost:5567\n\n[services dev]\ns3 =\n  endpoint_url = https://minio.example.com:9000"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "profile-with-services"
+      },
+      "expected": {
+        "endpointUrl": "https://minio.example.com:9000"
+      }
+    },
+    {
+      "id": "config-global-endpoint-url",
+      "documentation": "A global `endpoint_url` in a profile sets the endpoint URL for a service.",
+      "given": {
+        "configurationFile": "[profile dev-global]\nendpoint_url = https://minio.example.com:9000"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "dev-global"
+      },
+      "expected": {
+        "endpointUrl": "https://minio.example.com:9000"
+      }
+    },
+    {
+      "id": "config-services-section-single-service",
+      "documentation": "A services section referenced by the profile sets the endpoint URL of S3.",
+      "given": {
+        "configurationFile": "[services s3-minio]\ns3 =\n  endpoint_url = https://minio.example.com:9000\n\n[profile dev-minio]\nservices = s3-minio"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "dev-minio"
+      },
+      "expected": {
+        "endpointUrl": "https://minio.example.com:9000"
+      }
+    },
+    {
+      "id": "config-service-specific-and-global-for-listed-service",
+      "documentation": "With a service-specific and a global endpoint URL, the service-specific one is used for the listed service.",
+      "given": {
+        "configurationFile": "[services s3-specific-and-global]\ns3 =\n  endpoint_url = https://minio.example.com:9000\n\n[profile dev-s3-specific-and-global]\nendpoint_url = http://localhost:1234\nservices = s3-specific-and-global"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "dev-s3-specific-and-global"
+      },
+      "expected": {
+        "endpointUrl": "https://minio.example.com:9000"
+      }
+    },
+    {
+      "id": "config-service-specific-and-global-for-other-service",
+      "documentation": "With a service-specific and a global endpoint URL, the global one is used for any other service.",
+      "given": {
+        "configurationFile": "[services s3-specific-and-global]\ns3 =\n  endpoint_url = https://minio.example.com:9000\n\n[profile dev-s3-specific-and-global]\nendpoint_url = http://localhost:1234\nservices = s3-specific-and-global"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "profile": "dev-s3-specific-and-global"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:1234"
+      }
+    },
+    {
+      "id": "config-multiple-services-s3",
+      "documentation": "A services section with two services sets the endpoint URL of S3.",
+      "given": {
+        "configurationFile": "# A profile that sets custom endpoints for more than one service\n[services testing-s3-and-eb]\ns3 =\n  endpoint_url = http://localhost:4567\nelastic_beanstalk =\n  endpoint_url = http://localhost:8000\n\n[profile dev]\nservices = testing-s3-and-eb"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "dev"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:4567"
+      }
+    },
+    {
+      "id": "config-multiple-services-elastic-beanstalk",
+      "documentation": "A services section with two services sets the endpoint URL of Elastic Beanstalk through the `elastic_beanstalk` sub-property.",
+      "given": {
+        "configurationFile": "# A profile that sets custom endpoints for more than one service\n[services testing-s3-and-eb]\ns3 =\n  endpoint_url = http://localhost:4567\nelastic_beanstalk =\n  endpoint_url = http://localhost:8000\n\n[profile dev]\nservices = testing-s3-and-eb"
+      },
+      "input": {
+        "serviceId": "Elastic Beanstalk",
+        "profile": "dev"
+      },
+      "expected": {
+        "endpointUrl": "http://localhost:8000"
+      }
+    },
+    {
+      "id": "config-services-section-reused-first-profile",
+      "documentation": "The first of two profiles that share a services section resolves the endpoint URL from it.",
+      "given": {
+        "configurationFile": "[services testing-s3]\ns3 =\n  endpoint_url = https://localhost:4567\n\n[profile testing-json]\noutput = json\nservices = testing-s3\n\n[profile testing-text]\noutput = text\nservices = testing-s3"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "testing-json"
+      },
+      "expected": {
+        "endpointUrl": "https://localhost:4567"
+      }
+    },
+    {
+      "id": "config-services-section-reused-second-profile",
+      "documentation": "The second of two profiles that share a services section resolves the same endpoint URL.",
+      "given": {
+        "configurationFile": "[services testing-s3]\ns3 =\n  endpoint_url = https://localhost:4567\n\n[profile testing-json]\noutput = json\nservices = testing-s3\n\n[profile testing-text]\noutput = text\nservices = testing-s3"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "testing-text"
+      },
+      "expected": {
+        "endpointUrl": "https://localhost:4567"
+      }
+    },
+    {
+      "id": "config-global-endpoint-in-services-section-ignored",
+      "documentation": "An `endpoint_url` directly in a services section is ignored and the SDK resolves the endpoint as if none was configured.",
+      "given": {
+        "configurationFile": "[profile testing]\nservices = bad-service-definition\n\n[services bad-service-definition]\nendpoint_url = http://do-not-use.example.com/"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "testing"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "config-service-endpoint-in-profile-ignored",
+      "documentation": "An `endpoint_url` in a service sub-property of a profile is ignored and the SDK resolves the endpoint as if none was configured.",
+      "given": {
+        "configurationFile": "[profile bad-profile]\nregion = us-west-2\ns3 =\n  endpoint_url = https://minio.example.com:9000/"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "bad-profile"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "source-profile-services-from-selected-profile",
+      "documentation": "For a call to EC2 under profile B, the endpoint URL comes from the services section of profile B.",
+      "given": {
+        "configurationFile": "[profile A]\ncredential_source = Ec2InstanceMetadata\nendpoint_url = https://profile-a-endpoint.example.com/\n\n[profile B]\nsource_profile = A\nrole_arn = arn:aws:iam::123456789012:role/roleB\nservices = profileB\n\n[services profileB]\nec2 =\n  endpoint_url = https://profile-b-ec2-endpoint.example.com"
+      },
+      "input": {
+        "serviceId": "EC2",
+        "profile": "B"
+      },
+      "expected": {
+        "endpointUrl": "https://profile-b-ec2-endpoint.example.com"
+      }
+    },
+    {
+      "id": "source-profile-global-endpoint-not-inherited",
+      "documentation": "For a call to another service under profile B, the global endpoint URL of the source profile A is not used.",
+      "given": {
+        "configurationFile": "[profile A]\ncredential_source = Ec2InstanceMetadata\nendpoint_url = https://profile-a-endpoint.example.com/\n\n[profile B]\nsource_profile = A\nrole_arn = arn:aws:iam::123456789012:role/roleB\nservices = profileB\n\n[services profileB]\nec2 =\n  endpoint_url = https://profile-b-ec2-endpoint.example.com"
+      },
+      "input": {
+        "serviceId": "S3",
+        "profile": "B"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "ignore-configured-endpoint-urls-environment-variable",
+      "documentation": "`AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true` disables endpoint URLs from environment variables.",
+      "given": {
+        "environment": {
+          "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS": "true",
+          "AWS_ENDPOINT_URL": "http://localhost:4567",
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://localhost:5678"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "ignore-configured-endpoint-urls-config-file",
+      "documentation": "`ignore_configured_endpoint_urls = true` in the profile disables endpoint URLs from the configuration file.",
+      "given": {
+        "configurationFile": "[profile default]\nregion = us-west-2\nignore_configured_endpoint_urls = true\nendpoint_url = http://localhost:4567"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "ignore-configured-endpoint-urls-keeps-client-endpoint",
+      "documentation": "Ignoring configured endpoint URLs does not change an endpoint URL passed to the client constructor.",
+      "given": {
+        "environment": {
+          "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS": "true",
+          "AWS_ENDPOINT_URL": "http://localhost:4567"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-none-configured",
+      "documentation": "With no endpoint URL configured, the SDK resolves the endpoint as it does without configuration.",
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": null
+      }
+    },
+    {
+      "id": "resolution-global-config",
+      "documentation": "With global config configured, the global config value is used.",
+      "given": {
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://global-config.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-config",
+      "documentation": "With service config configured, the service config value is used.",
+      "given": {
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-config.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-config-global-config",
+      "documentation": "With service config, global config configured, the service config value is used.",
+      "given": {
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-config.example.com"
+      }
+    },
+    {
+      "id": "resolution-global-env",
+      "documentation": "With global env configured, the global env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://global-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-global-env-global-config",
+      "documentation": "With global env, global config configured, the global env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://global-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-global-env-service-config",
+      "documentation": "With global env, service config configured, the global env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://global-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-global-env-service-config-global-config",
+      "documentation": "With global env, service config, global config configured, the global env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://global-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env",
+      "documentation": "With service env configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-global-config",
+      "documentation": "With service env, global config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-service-config",
+      "documentation": "With service env, service config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-service-config-global-config",
+      "documentation": "With service env, service config, global config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-global-env",
+      "documentation": "With service env, global env configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-global-env-global-config",
+      "documentation": "With service env, global env, global config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-global-env-service-config",
+      "documentation": "With service env, global env, service config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-service-env-global-env-service-config-global-config",
+      "documentation": "With service env, global env, service config, global config configured, the service env value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB"
+      },
+      "expected": {
+        "endpointUrl": "http://service-env.example.com"
+      }
+    },
+    {
+      "id": "resolution-client",
+      "documentation": "With client configured, the client value is used.",
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-global-config",
+      "documentation": "With client, global config configured, the client value is used.",
+      "given": {
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-config",
+      "documentation": "With client, service config configured, the client value is used.",
+      "given": {
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-config-global-config",
+      "documentation": "With client, service config, global config configured, the client value is used.",
+      "given": {
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-global-env",
+      "documentation": "With client, global env configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-global-env-global-config",
+      "documentation": "With client, global env, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-global-env-service-config",
+      "documentation": "With client, global env, service config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-global-env-service-config-global-config",
+      "documentation": "With client, global env, service config, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env",
+      "documentation": "With client, service env configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-global-config",
+      "documentation": "With client, service env, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-service-config",
+      "documentation": "With client, service env, service config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-service-config-global-config",
+      "documentation": "With client, service env, service config, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-global-env",
+      "documentation": "With client, service env, global env configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        }
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-global-env-global-config",
+      "documentation": "With client, service env, global env, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-global-env-service-config",
+      "documentation": "With client, service env, global env, service config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    },
+    {
+      "id": "resolution-client-service-env-global-env-service-config-global-config",
+      "documentation": "With client, service env, global env, service config, global config configured, the client value is used.",
+      "given": {
+        "environment": {
+          "AWS_ENDPOINT_URL_DYNAMODB": "http://service-env.example.com",
+          "AWS_ENDPOINT_URL": "http://global-env.example.com"
+        },
+        "configurationFile": "[default]\nendpoint_url = http://global-config.example.com\nservices = svc\n\n[services svc]\ndynamodb =\n  endpoint_url = http://service-config.example.com"
+      },
+      "input": {
+        "serviceId": "DynamoDB",
+        "clientEndpointUrl": "http://client.example.com"
+      },
+      "expected": {
+        "endpointUrl": "http://client.example.com"
+      }
+    }
+  ]
+}

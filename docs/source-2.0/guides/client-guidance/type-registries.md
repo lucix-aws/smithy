@@ -668,3 +668,9 @@ Also add these scenarios:
 - For a map document created from serialized data, verify that iterating its
   entries yields the entries in the order in which they appeared in the source
   data.
+
+## Test cases
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an `id` and a `documentation` sentence.
+
+* [new-document-type-test-cases.json](https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/guides/client-guidance/tests/new-document-type-test-cases.json) and its [schema](https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/guides/client-guidance/tests/new-document-type-test-cases.schema.json): Serialization cases for document types and type registries. 6 tests.

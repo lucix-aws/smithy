@@ -1,0 +1,770 @@
+{
+  "$schema": "configuration-file-tests.schema.json",
+  "suite": "configuration-file",
+  "version": 1,
+  "documentation": "Parsing and merging of the shared configuration and credentials files into profiles, sso-session sections and services sections. Specified by aws/client-customizations/config-files.",
+  "tests": [
+    {
+      "id": "profile-config-file",
+      "documentation": "A configuration file declares a profile with the `profile` prefix.",
+      "given": {
+        "configurationFile": "[profile my-profile]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "profile-credentials-file",
+      "documentation": "A credentials file declares a profile without a prefix.",
+      "given": {
+        "credentialsFile": "[my-profile]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "profile-config-file-with-comment",
+      "documentation": "A comment directly after the closing bracket of a configuration file profile is ignored.",
+      "given": {
+        "configurationFile": "[profile my-profile]; Comment\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "profile-credentials-file-with-comment",
+      "documentation": "A comment directly after the closing bracket of a credentials file profile is ignored.",
+      "given": {
+        "credentialsFile": "[my-profile]; Comment\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "profile-config-file-with-extra-whitespace",
+      "documentation": "Whitespace around the brackets, the `profile` keyword and the name of a configuration file profile is ignored.",
+      "given": {
+        "configurationFile": "[ \t profile \t my-profile \t ] \t\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "profile-credentials-file-with-extra-whitespace",
+      "documentation": "Whitespace around the brackets and the name of a credentials file profile is ignored.",
+      "given": {
+        "credentialsFile": "[ \t my-profile \t ] \t\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "my-profile": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "default-profile-config-file-bare",
+      "documentation": "The default profile can be declared as `[default]` in a configuration file.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "default-profile-config-file-with-prefix",
+      "documentation": "The default profile can be declared as `[profile default]` in a configuration file.",
+      "given": {
+        "configurationFile": "[profile default]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "default-profile-credentials-file",
+      "documentation": "The default profile is declared as `[default]` in a credentials file.",
+      "given": {
+        "credentialsFile": "[default]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "sso-session-config-file",
+      "documentation": "A configuration file declares an sso-session section.",
+      "given": {
+        "configurationFile": "[sso-session my-session]\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {
+          "my-session": {
+            "sso_region": "us-east-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "sso-session-config-file-with-comment",
+      "documentation": "A comment after the closing bracket of an sso-session section is ignored.",
+      "given": {
+        "configurationFile": "[sso-session my-session]; Comment\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {
+          "my-session": {
+            "sso_region": "us-east-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "sso-session-config-file-with-extra-whitespace",
+      "documentation": "Whitespace around the brackets, the `sso-session` keyword and the name of an sso-session section is ignored.",
+      "given": {
+        "configurationFile": "[ \t sso-session \t my-session \t ] \t\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {
+          "my-session": {
+            "sso_region": "us-east-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "sso-session-credentials-file",
+      "documentation": "An sso-session section in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[sso-session my-session]\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {}
+      }
+    },
+    {
+      "id": "sso-session-credentials-file-with-comment",
+      "documentation": "An sso-session section with a comment in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[sso-session my-session]; Comment\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {}
+      }
+    },
+    {
+      "id": "sso-session-credentials-file-with-extra-whitespace",
+      "documentation": "An sso-session section with extra whitespace in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[ \t sso-session \t my-session \t ] \t\nsso_region = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "ssoSessions": {}
+      }
+    },
+    {
+      "id": "services-config-file",
+      "documentation": "A configuration file declares a services section.",
+      "given": {
+        "configurationFile": "[services my-services-config]\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {
+          "my-services-config": {
+            "s3": {
+              "endpoint_url": "http://localhost:4567"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "services-config-file-with-comment",
+      "documentation": "A comment after the closing bracket of a services section is ignored.",
+      "given": {
+        "configurationFile": "[services my-services-config]; Comment\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {
+          "my-services-config": {
+            "s3": {
+              "endpoint_url": "http://localhost:4567"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "services-config-file-with-extra-whitespace",
+      "documentation": "Whitespace around the brackets, the `services` keyword and the name of a services section is ignored.",
+      "given": {
+        "configurationFile": "[ \t services \t my-services-config \t ] \t\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {
+          "my-services-config": {
+            "s3": {
+              "endpoint_url": "http://localhost:4567"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "services-credentials-file",
+      "documentation": "A services section in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[services my-services-config]\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {}
+      }
+    },
+    {
+      "id": "services-credentials-file-with-comment",
+      "documentation": "A services section with a comment in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[services my-services-config]; Comment\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {}
+      }
+    },
+    {
+      "id": "services-credentials-file-with-extra-whitespace",
+      "documentation": "A services section with extra whitespace in a credentials file is ignored.",
+      "given": {
+        "credentialsFile": "[ \t services \t my-services-config \t ] \t\ns3 =\n  endpoint_url = http://localhost:4567"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {},
+        "services": {}
+      }
+    },
+    {
+      "id": "property-simple",
+      "documentation": "A property definition has a key, an equals sign and a value.",
+      "given": {
+        "configurationFile": "[default]\nkey = my value"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "key": "my value"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-with-comment",
+      "documentation": "A comment preceded by whitespace is not part of the property value.",
+      "given": {
+        "configurationFile": "[default]\nkey = my value ; Comment"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "key": "my value"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-with-unspaced-semicolon",
+      "documentation": "A semicolon that is not preceded by whitespace is part of the property value.",
+      "given": {
+        "configurationFile": "[default]\nkey = my value; Failed Comment"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "key": "my value; Failed Comment"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-with-extra-whitespace",
+      "documentation": "Whitespace around the key and the value is removed.",
+      "given": {
+        "configurationFile": "[default]\nkey \t = \t my value \t"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "key": "my value"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-with-minimal-spacing",
+      "documentation": "A property definition needs no whitespace around the equals sign.",
+      "given": {
+        "configurationFile": "[default]\nkey=my value"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "key": "my value"
+          }
+        }
+      }
+    },
+    {
+      "id": "continuation-simple",
+      "documentation": "A continuation line is appended to the value after a newline.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-\n west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-\nwest-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "continuation-with-unspaced-comment-marker",
+      "documentation": "A comment marker in a continuation line is part of the value.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-\n west-2 # Failed Comment Attempt"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-\nwest-2 # Failed Comment Attempt"
+          }
+        }
+      }
+    },
+    {
+      "id": "continuation-with-extra-whitespace",
+      "documentation": "Whitespace around the value and around a continuation line is removed.",
+      "given": {
+        "configurationFile": "[default]\nregion \t = \t us-\n \t west-2 \t"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-\nwest-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-simple",
+      "documentation": "An indented line after a property with an empty value defines a sub-property.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests = 30"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-with-comment-marker",
+      "documentation": "A comment marker in a sub-property value is part of the value.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests = 30 ; Failed Comment Attempt"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30 ; Failed Comment Attempt"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-with-extra-whitespace",
+      "documentation": "Whitespace around the parent property, the sub-property key and its value is removed.",
+      "given": {
+        "configurationFile": "[default]\ns3 \t = \t \n \t max_concurrent_requests \t = \t 30 \t"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-with-minimal-spacing",
+      "documentation": "A sub-property needs no whitespace around the equals sign.",
+      "given": {
+        "configurationFile": "[default]\ns3=\n max_concurrent_requests=30"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-followed-by-sub-property",
+      "documentation": "A sub-property line can follow another sub-property line.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests = 30\n max_retries = 10"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30",
+              "max_retries": "10"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-ended-by-property",
+      "documentation": "A property line concludes the sub-properties of the previous property.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests = 30\n max_retries = 10\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30",
+              "max_retries": "10"
+            },
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "sub-property-multiple-parents",
+      "documentation": "A section can contain more than one property with sub-properties.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests = 30\ndynamodb =\n endpoint_url = https://localhost:1234"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "s3": {
+              "max_concurrent_requests": "30"
+            },
+            "dynamodb": {
+              "endpoint_url": "https://localhost:1234"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "error-profile-without-closing-bracket",
+      "documentation": "A profile definition without a closing bracket fails parsing.",
+      "given": {
+        "configurationFile": "[default\nregion = us-east-1"
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "error-property-without-equals",
+      "documentation": "A property definition without an equals sign fails parsing.",
+      "given": {
+        "configurationFile": "[default]\nregion us-east-1"
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "error-sub-property-without-equals",
+      "documentation": "A sub-property definition without an equals sign fails parsing.",
+      "given": {
+        "configurationFile": "[default]\ns3 =\n max_concurrent_requests 30"
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "error-property-before-profile",
+      "documentation": "A property defined before any profile fails parsing.",
+      "given": {
+        "configurationFile": "region = us-east-1\n[default]"
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "error-continuation-in-different-profile",
+      "documentation": "A continuation that is not in the same profile as the property it continues fails parsing.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-\n\n[default]\n  west-1"
+      },
+      "expected": {
+        "result": "error"
+      }
+    },
+    {
+      "id": "invalid-profile-name-config-file-without-prefix",
+      "documentation": "A non-default profile in a configuration file without the `profile` prefix is ignored.",
+      "given": {
+        "configurationFile": "[my-profile]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {}
+      }
+    },
+    {
+      "id": "invalid-profile-name-credentials-file-with-prefix",
+      "documentation": "A profile in a credentials file with the `profile` prefix is ignored.",
+      "given": {
+        "credentialsFile": "[profile my-profile]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {}
+      }
+    },
+    {
+      "id": "invalid-profile-name-with-space",
+      "documentation": "A profile whose name contains a space is ignored with all of its properties.",
+      "given": {
+        "configurationFile": "[profile my profile]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {}
+      }
+    },
+    {
+      "id": "invalid-property-name-with-space",
+      "documentation": "A property whose key contains a space is ignored and the other properties of the profile are kept.",
+      "given": {
+        "configurationFile": "[default]\nmy key = value\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-profiles-same-file-merged",
+      "documentation": "Profiles duplicated in one file have their properties merged.",
+      "given": {
+        "configurationFile": "[default]\naws_access_key_id = ACCESS_KEY_0\n\n[default]\naws_secret_access_key = SECRET_KEY_1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "aws_access_key_id": "ACCESS_KEY_0",
+            "aws_secret_access_key": "SECRET_KEY_1"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-default-profile-prefixed-wins",
+      "documentation": "Properties of `[profile default]` are used and those of `[default]` are dropped, whatever the order of the definitions.",
+      "given": {
+        "configurationFile": "[default]\naws_access_key_id = ACCESS_KEY_0\naws_secret_access_key = SECRET_KEY_0\nregion = us-west-1\n\n[profile default]\naws_access_key_id = ACCESS_KEY_1\n\n[profile default]\naws_secret_access_key = SECRET_KEY_1\n\n[default]\nregion = us-west-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "aws_access_key_id": "ACCESS_KEY_1",
+            "aws_secret_access_key": "SECRET_KEY_1"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-profile-across-files-credentials-win",
+      "documentation": "A profile defined in both files has its properties merged, and the credentials file wins for a property defined in both.",
+      "given": {
+        "configurationFile": "[default]\naws_access_key_id = ACCESS_KEY_0\naws_secret_access_key = SECRET_KEY_0\nregion = us-west-1\n\n[profile default]\naws_access_key_id = ACCESS_KEY_1\nregion = us-east-1",
+        "credentialsFile": "[default]\naws_access_key_id = ACCESS_KEY_2\naws_secret_access_key = SECRET_KEY_2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "aws_access_key_id": "ACCESS_KEY_2",
+            "aws_secret_access_key": "SECRET_KEY_2",
+            "region": "us-east-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-property-same-profile-later-wins",
+      "documentation": "The later of two properties with the same key in one profile is used.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-east-1\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-property-across-profile-definitions-later-wins",
+      "documentation": "The later of two properties with the same key in two definitions of one profile is used.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-east-1\n\n[default]\nregion = us-west-2"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-west-2"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-key-lowercase",
+      "documentation": "A lowercase property key is stored as `region`.",
+      "given": {
+        "configurationFile": "[default]\nregion = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-east-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "property-key-uppercase",
+      "documentation": "An uppercase property key behaves identically to the lowercase key.",
+      "given": {
+        "configurationFile": "[default]\nREGION = us-east-1"
+      },
+      "expected": {
+        "result": "parsed",
+        "profiles": {
+          "default": {
+            "region": "us-east-1"
+          }
+        }
+      }
+    }
+  ]
+}

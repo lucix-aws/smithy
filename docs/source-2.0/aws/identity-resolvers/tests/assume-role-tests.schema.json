@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Assume role credentials provider test cases",
+  "description": "Each test supplies a shared config file and credential sources, and states the STS AssumeRole calls the SDK makes or the error it fails with.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "assume-role-credentials",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "given",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Kebab-case identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "given": {
+            "type": "object",
+            "required": [
+              "profile",
+              "configFile"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "profile": {
+                "type": "string",
+                "description": "Name of the profile the SDK resolves credentials for."
+              },
+              "configFile": {
+                "type": "string",
+                "description": "Contents of the shared config file."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Environment variables visible to the SDK, by name."
+              },
+              "imdsCredentials": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Body the mock EC2 instance metadata service returns for the role credentials request. Keys are absent when the response lacks them.",
+                "properties": {
+                  "AccessKeyId": {
+                    "type": "string"
+                  },
+                  "SecretAccessKey": {
+                    "type": "string"
+                  },
+                  "Token": {
+                    "type": "string"
+                  }
+                }
+              },
+              "containerCredentials": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Body the mock container credentials endpoint returns.",
+                "properties": {
+                  "AccessKeyId": {
+                    "type": "string"
+                  },
+                  "SecretAccessKey": {
+                    "type": "string"
+                  },
+                  "Token": {
+                    "type": "string"
+                  },
+                  "Expiration": {
+                    "type": "string"
+                  }
+                }
+              },
+              "mfaTokenCode": {
+                "type": "string",
+                "description": "The token code the customer enters when the SDK prompts for an MFA token."
+              },
+              "assumeRoleResults": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/credentials"
+                },
+                "description": "Credentials the mock STS returns for an AssumeRole call, by role ARN. Used by tests where one call's result is the next call's input."
+              }
+            }
+          },
+          "expected": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "assumeRoleCalls"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "assumeRoleCalls": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "STS AssumeRole calls in order.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "roleArn",
+                        "credentials"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "roleArn": {
+                          "type": "string"
+                        },
+                        "credentials": {
+                          "$ref": "#/$defs/credentials",
+                          "description": "The credentials the call is signed with."
+                        },
+                        "roleSessionName": {
+                          "type": "string"
+                        },
+                        "externalId": {
+                          "type": "string"
+                        },
+                        "serialNumber": {
+                          "type": "string",
+                          "description": "MFA device serial number sent in the call."
+                        },
+                        "tokenCode": {
+                          "type": "string",
+                          "description": "MFA token code sent in the call."
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "error"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "error": {
+                    "enum": [
+                      "missing-source",
+                      "conflicting-source",
+                      "partial-credentials",
+                      "profile-not-found",
+                      "no-credentials",
+                      "unsupported-credential-source",
+                      "circular-reference"
+                    ],
+                    "description": "Resolution fails and no AssumeRole call is made. missing-source: role_arn without source_profile or credential_source. conflicting-source: both are set. partial-credentials: a source supplies one static key but not both. profile-not-found: source_profile names a missing profile. no-credentials: the credential source supplies no credentials. unsupported-credential-source: the credential_source value is not supported. circular-reference: source_profile references form a loop."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "credentials": {
+      "type": "object",
+      "required": [
+        "accessKeyId",
+        "secretAccessKey"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accessKeyId": {
+          "type": "string"
+        },
+        "secretAccessKey": {
+          "type": "string"
+        },
+        "sessionToken": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

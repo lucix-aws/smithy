@@ -746,3 +746,14 @@ generate enough traffic to be throttled.
 
 A client with a shared session or per-process state **SHOULD** cache credentials
 there and not per client.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `credential-refresh-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-refresh-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/identity-resolvers/tests/credential-refresh-tests.schema.json>`__:
+  Credential refresh cases. 26 tests.

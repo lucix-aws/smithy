@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bedrock environment bearer token test cases",
+  "description": "Each test configures the environment and optional client configuration, then states the token the client's token provider resolves.",
+  "type": "object",
+  "required": [
+    "suite",
+    "version",
+    "documentation",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, relative to the suite file."
+    },
+    "suite": {
+      "const": "bedrock-environment-token",
+      "description": "Name of the suite."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of the suite format."
+    },
+    "documentation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the suite exercises and which Smithy page specifies it."
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "documentation",
+          "given",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Kebab-case identifier of the test, unique within the suite."
+          },
+          "documentation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence describing what the test checks."
+          },
+          "given": {
+            "type": "object",
+            "required": [
+              "sigv4SigningName",
+              "env"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "sigv4SigningName": {
+                "type": "string",
+                "description": "The SigV4 signing name of the service under test, from the aws.auth#sigv4 trait name or the C2J signingName."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Environment variables visible to the SDK, by name."
+              },
+              "clientConfig": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Explicit client configuration.",
+                "properties": {
+                  "tokenProvider": {
+                    "type": "string",
+                    "description": "Configure the client's token provider to yield this token, for example with a static token provider."
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "token"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "token": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The token the client's token provider resolves. null means the provider does not resolve a token."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

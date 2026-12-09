@@ -1,0 +1,249 @@
+{
+  "$schema": "static-stability-tests.schema.json",
+  "suite": "static-stability",
+  "version": 1,
+  "documentation": "Cases for using IMDS credentials after their Expiration time, refresh failures and logging. Specified by aws/client-customizations/static-stability.",
+  "tests": [
+    {
+      "id": "first-imds-call-returns-expired-credentials",
+      "documentation": "A client whose first IMDS retrieval returns credentials past their Expiration still obtains them and sends the request.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T00:30:59Z"
+            }
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "request-sent-with-expired-credentials-available",
+      "documentation": "After cached credentials pass their Expiration and IMDS returns the same credentials again, the client sends the request with them.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T01:30:59Z"
+            }
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        },
+        {
+          "type": "advanceClock",
+          "seconds": 7200
+        },
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "three-requests-with-expired-credentials-call-imds-once",
+      "documentation": "Three successive requests made with expired credentials all succeed and IMDS is called once.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T00:30:59Z"
+            }
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        },
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        },
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ],
+      "expected": {
+        "imdsCredentialRequestCount": 1
+      }
+    },
+    {
+      "id": "request-sent-after-refresh-read-timeout",
+      "documentation": "A read timeout from IMDS while refreshing expired credentials does not stop the client from sending the request with the credentials it holds.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T01:30:59Z"
+            }
+          },
+          {
+            "type": "readTimeout"
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        },
+        {
+          "type": "advanceClock",
+          "seconds": 7200
+        },
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "request-sent-after-refresh-500-response",
+      "documentation": "A 500 response from IMDS while refreshing expired credentials does not stop the client from sending the request with the credentials it holds.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T01:30:59Z"
+            }
+          },
+          {
+            "type": "httpError",
+            "statusCode": 500,
+            "body": "<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\"\n\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\" lang=\"en\">\n  <head>\n    <title>500 - Internal Server Error</title>\n  </head>\n  <body>\n    <h1>500 - Internal Server Error</h1>\n  </body>\n</html>"
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        },
+        {
+          "type": "advanceClock",
+          "seconds": 7200
+        },
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "log-message-when-expired-credentials-are-used",
+      "documentation": "The client logs a message when it starts to use expired credentials.",
+      "given": {
+        "clock": "2021-10-01T01:00:00Z",
+        "imdsResponses": [
+          {
+            "type": "credentials",
+            "credentials": {
+              "Code": "Success",
+              "LastUpdated": "2021-10-01T17:30:59Z",
+              "Type": "AWS-HMAC",
+              "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+              "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+              "Token": "mytoken==",
+              "Expiration": "2021-10-01T00:30:59Z"
+            }
+          }
+        ]
+      },
+      "input": [
+        {
+          "type": "callOperation",
+          "expected": {
+            "requestSent": true,
+            "signedWithAccessKeyId": "ASIAIOSFODNN7EXAMPLE"
+          }
+        }
+      ],
+      "expected": {
+        "logsExpiredCredentialsMessage": true
+      }
+    }
+  ]
+}

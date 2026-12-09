@@ -1,0 +1,349 @@
+{
+  "$schema": "mrap-tests.schema.json",
+  "suite": "s3-mrap",
+  "version": 1,
+  "documentation": "Endpoint resolution, request headers, configuration errors and presigned URL query parameters for S3 Multi-Region Access Point ARNs. Specified by aws/customizations/s3-customizations (S3 Multi-Region Access Points).",
+  "tests": [
+    {
+      "id": "mrap-arn-us-east-1",
+      "documentation": "An MRAP ARN resolves to the global MRAP endpoint and sets x-amz-region-set when the client region is us-east-1.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "endpoint": "mfzwi23gnjvgw.mrap.accesspoint.s3-global.amazonaws.com",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-arn-us-west-2",
+      "documentation": "An MRAP ARN resolves to the same global MRAP endpoint when the client region is us-west-2.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "endpoint": "mfzwi23gnjvgw.mrap.accesspoint.s3-global.amazonaws.com",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-arn-aws-global-region",
+      "documentation": "An MRAP ARN resolves to the global MRAP endpoint when the client region is aws-global.",
+      "given": {
+        "clientRegion": "aws-global",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "endpoint": "mfzwi23gnjvgw.mrap.accesspoint.s3-global.amazonaws.com",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-arn-aws-cn-partition",
+      "documentation": "An MRAP ARN in the aws-cn partition resolves to the global MRAP endpoint with the amazonaws.com.cn suffix.",
+      "given": {
+        "clientRegion": "cn-north-1",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws-cn:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "endpoint": "mfzwi23gnjvgw.mrap.accesspoint.s3-global.amazonaws.com.cn",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-disabled-us-west-2",
+      "documentation": "An MRAP ARN fails when MRAPs are disabled and the client region is us-west-2.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "disableMultiRegionAccessPoints": true
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Point ARNs are disabled"
+        }
+      }
+    },
+    {
+      "id": "mrap-disabled-aws-global-region",
+      "documentation": "An MRAP ARN fails when MRAPs are disabled and the client region is aws-global.",
+      "given": {
+        "clientRegion": "aws-global",
+        "disableMultiRegionAccessPoints": true
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Point ARNs are disabled"
+        }
+      }
+    },
+    {
+      "id": "mrap-dualstack-unsupported",
+      "documentation": "An MRAP ARN fails when the client is configured for dualstack.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "flags": [
+          "dualstack"
+        ],
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Points do not support dualstack"
+        }
+      }
+    },
+    {
+      "id": "mrap-accelerate-unsupported",
+      "documentation": "An MRAP ARN fails when the client is configured for accelerate.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "flags": [
+          "accelerate"
+        ],
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Points do not support accelerate"
+        }
+      }
+    },
+    {
+      "id": "mrap-disabled-alias-without-mrap-suffix",
+      "documentation": "An MRAP ARN whose alias has no .mrap suffix fails when MRAPs are disabled.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "disableMultiRegionAccessPoints": true
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:myendpoint"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Point ARNs are disabled"
+        }
+      }
+    },
+    {
+      "id": "mrap-alias-without-mrap-suffix",
+      "documentation": "An MRAP ARN whose alias has no .mrap suffix resolves to the global MRAP endpoint.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:myendpoint"
+      },
+      "expected": {
+        "endpoint": "myendpoint.accesspoint.s3-global.amazonaws.com",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-alias-with-dot",
+      "documentation": "An MRAP ARN whose alias contains a dot resolves to the global MRAP endpoint.",
+      "given": {
+        "clientRegion": "us-west-2",
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:my.bucket"
+      },
+      "expected": {
+        "endpoint": "my.bucket.accesspoint.s3-global.amazonaws.com",
+        "headers": {
+          "x-amz-region-set": "*"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-not-s3-service",
+      "documentation": "An ARN for another service is rejected as not an S3 Access Point ARN.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:sqs:us-west-2:123456789012:someresource"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "not S3 Access Point ARN"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-not-access-point-resource",
+      "documentation": "An S3 ARN with a bucket_name resource type is rejected as not an S3 Access Point ARN.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123456789012:bucket_name:mybucket"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "not S3 Access Point ARN"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-missing-account-id",
+      "documentation": "An access point ARN with an empty account ID is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2::accesspoint:myendpoint"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "missing account-id"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-account-id-with-dots",
+      "documentation": "An access point ARN whose account ID contains dots is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123.45678.9012:accesspoint:mybucket"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "account-id contains invalid character"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-missing-access-point-name",
+      "documentation": "An access point ARN without an access point name is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123456789012:accesspoint"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "missing Access Point name"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-access-point-name-with-asterisk",
+      "documentation": "An access point ARN whose name is an asterisk is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123456789012:accesspoint:*"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Access Point Name contains invalid character"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-access-point-name-with-dot",
+      "documentation": "An access point ARN with a region and a dotted name is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123456789012:accesspoint:my.bucket"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Access Point Name contains invalid character"
+        }
+      }
+    },
+    {
+      "id": "non-mrap-arn-access-point-with-sub-resources",
+      "documentation": "An access point ARN with object sub-resources is rejected.",
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "input": {
+        "bucket": "arn:aws:s3:us-west-2:123456789012:accesspoint:mybucket:object:foo"
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Access Point ARN contains sub resources"
+        }
+      }
+    },
+    {
+      "id": "mrap-presigned-url",
+      "documentation": "A presigned URL for an MRAP ARN uses the global MRAP endpoint and carries X-Amz-Region-Set=*.",
+      "given": {
+        "disableMultiRegionAccessPoints": false
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap",
+        "presign": true
+      },
+      "expected": {
+        "endpoint": "mfzwi23gnjvgw.mrap.accesspoint.s3-global.amazonaws.com",
+        "queryParameters": {
+          "X-Amz-Region-Set": "*"
+        }
+      }
+    },
+    {
+      "id": "mrap-presigned-url-disabled",
+      "documentation": "Presigning an MRAP ARN fails when MRAPs are disabled.",
+      "given": {
+        "disableMultiRegionAccessPoints": true
+      },
+      "input": {
+        "bucket": "arn:aws:s3::123456789012:accesspoint:mfzwi23gnjvgw.mrap",
+        "presign": true
+      },
+      "expected": {
+        "error": {
+          "messageContains": "Multi-Region Access Point ARNs are disabled"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1038 @@
+{
+  "$schema": "s3-express-tests.schema.json",
+  "suite": "s3-express",
+  "version": 1,
+  "documentation": "Endpoint routing, checksum defaults, signing, presigned URLs, bucket name classification, auth flow selection and session credential caching for S3 Express One Zone. Specified by aws/customizations/s3-customizations (S3 Express One Zone).",
+  "tests": [
+    {
+      "category": "operation-routing",
+      "id": "routing-create-bucket",
+      "documentation": "CreateBucket is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "CreateBucket",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-delete-bucket",
+      "documentation": "DeleteBucket is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "DeleteBucket",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-list-directory-buckets",
+      "documentation": "ListDirectoryBuckets is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "ListDirectoryBuckets"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-put-bucket-policy",
+      "documentation": "PutBucketPolicy is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "PutBucketPolicy",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-get-bucket-policy",
+      "documentation": "GetBucketPolicy is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "GetBucketPolicy",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-delete-bucket-policy",
+      "documentation": "DeleteBucketPolicy is sent to the S3 Express control plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "DeleteBucketPolicy",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "control",
+        "endpoint": "s3express-control.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-list-objects-v2",
+      "documentation": "ListObjectsV2 is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "ListObjectsV2",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-get-object",
+      "documentation": "GetObject is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "GetObject",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-put-object",
+      "documentation": "PutObject is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "PutObject",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-head-object",
+      "documentation": "HeadObject is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "HeadObject",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-delete-object",
+      "documentation": "DeleteObject is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "DeleteObject",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-delete-objects",
+      "documentation": "DeleteObjects is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "DeleteObjects",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-copy-object",
+      "documentation": "CopyObject is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "CopyObject",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-create-session",
+      "documentation": "CreateSession is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "CreateSession",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-head-bucket",
+      "documentation": "HeadBucket is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "HeadBucket",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-create-multipart-upload",
+      "documentation": "CreateMultipartUpload is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "CreateMultipartUpload",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-upload-part",
+      "documentation": "UploadPart is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "UploadPart",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-upload-part-copy",
+      "documentation": "UploadPartCopy is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "UploadPartCopy",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-complete-multipart-upload",
+      "documentation": "CompleteMultipartUpload is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "CompleteMultipartUpload",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-abort-multipart-upload",
+      "documentation": "AbortMultipartUpload is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "AbortMultipartUpload",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "operation-routing",
+      "id": "routing-list-parts",
+      "documentation": "ListParts is sent to the S3 Express data plane endpoint and completes successfully.",
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "input": {
+        "operation": "ListParts",
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "plane": "data",
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "outcome": "success"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-checksum-required-operation",
+      "documentation": "An operation whose model requires a checksum computes CRC32 for S3 Express and MD5 for general purpose buckets.",
+      "given": {
+        "checksumSource": "model-requires-checksum",
+        "operation": "DeleteObjects"
+      },
+      "expected": {
+        "s3Express": "CRC32",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-put-object-sdk-computes-md5",
+      "documentation": "PutObject computes CRC32 for S3 Express where the SDK computes MD5 for general purpose buckets.",
+      "given": {
+        "checksumSource": "sdk-computes-md5",
+        "operation": "PutObject"
+      },
+      "expected": {
+        "s3Express": "CRC32",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-put-object-sdk-computes-nothing",
+      "documentation": "PutObject computes no checksum for either bucket type when the SDK does not compute MD5 by default.",
+      "given": {
+        "checksumSource": "sdk-does-not-compute-md5",
+        "operation": "PutObject"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "none"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-put-object-compute-md5-flag",
+      "documentation": "A compute MD5 flag on PutObject computes MD5 for general purpose buckets and no checksum for S3 Express. Applies only to SDKs that have such a flag.",
+      "given": {
+        "checksumSource": "user-sets-compute-md5-flag",
+        "operation": "PutObject"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-put-object-compute-checksum-flag",
+      "documentation": "A compute checksum flag on PutObject computes CRC32 for S3 Express and MD5 for general purpose buckets. Applies only to SDKs that have such a flag.",
+      "given": {
+        "checksumSource": "user-sets-compute-checksum-flag",
+        "operation": "PutObject"
+      },
+      "expected": {
+        "s3Express": "CRC32",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-upload-part-sdk-computes-md5",
+      "documentation": "UploadPart computes no checksum for S3 Express where the SDK computes MD5 for general purpose buckets.",
+      "given": {
+        "checksumSource": "sdk-computes-md5",
+        "operation": "UploadPart"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-upload-part-sdk-computes-nothing",
+      "documentation": "UploadPart computes no checksum for either bucket type when the SDK does not compute MD5 by default.",
+      "given": {
+        "checksumSource": "sdk-does-not-compute-md5",
+        "operation": "UploadPart"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "none"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-upload-part-compute-md5-flag",
+      "documentation": "A compute MD5 flag on UploadPart computes MD5 for general purpose buckets and no checksum for S3 Express. Applies only to SDKs that have such a flag.",
+      "given": {
+        "checksumSource": "user-sets-compute-md5-flag",
+        "operation": "UploadPart"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-upload-part-compute-checksum-flag",
+      "documentation": "A compute checksum flag on UploadPart computes MD5 for general purpose buckets and no checksum for S3 Express. Applies only to SDKs that have such a flag.",
+      "given": {
+        "checksumSource": "user-sets-compute-checksum-flag",
+        "operation": "UploadPart"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "MD5"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-create-multipart-upload-default",
+      "documentation": "CreateMultipartUpload computes no checksum by default for either bucket type.",
+      "given": {
+        "checksumSource": "sdk-does-not-compute-md5",
+        "operation": "CreateMultipartUpload"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "none"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-complete-multipart-upload-default",
+      "documentation": "CompleteMultipartUpload computes no checksum by default for either bucket type.",
+      "given": {
+        "checksumSource": "sdk-does-not-compute-md5",
+        "operation": "CompleteMultipartUpload"
+      },
+      "expected": {
+        "s3Express": "none",
+        "s3": "none"
+      }
+    },
+    {
+      "category": "checksum-default",
+      "id": "checksum-user-specified-checksum",
+      "documentation": "A checksum the user specified is used unchanged for both bucket types.",
+      "given": {
+        "checksumSource": "user-specified"
+      },
+      "expected": {
+        "s3Express": "user-specified",
+        "s3": "user-specified"
+      }
+    },
+    {
+      "category": "transfer-manager-checksum",
+      "id": "transfer-manager-no-default-checksum",
+      "documentation": "A transfer manager that computes no checksum by default computes none for S3 Express.",
+      "given": {
+        "transferManagerDefault": "none"
+      },
+      "expected": {
+        "s3ExpressChecksum": "none"
+      }
+    },
+    {
+      "category": "transfer-manager-checksum",
+      "id": "transfer-manager-md5-default",
+      "documentation": "A transfer manager that computes MD5 by default computes CRC32 for S3 Express.",
+      "given": {
+        "transferManagerDefault": "MD5"
+      },
+      "expected": {
+        "s3ExpressChecksum": "CRC32"
+      }
+    },
+    {
+      "category": "signing",
+      "id": "signing-express-bucket-session-auth",
+      "documentation": "An S3 Express bucket with session auth enabled adds the session token header and omits the security token header.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": false
+      },
+      "input": {
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "additionalHeaders": [
+          "x-amz-s3session-token"
+        ],
+        "absentHeaders": [
+          "x-amz-security-token"
+        ]
+      }
+    },
+    {
+      "category": "signing",
+      "id": "signing-express-bucket-session-auth-disabled",
+      "documentation": "An S3 Express bucket with session auth disabled calls the S3 Express endpoint and signs with regular IAM credentials.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": true
+      },
+      "input": {
+        "bucket": "test--use1-az2--x-s3"
+      },
+      "expected": {
+        "endpoint": "test--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "additionalHeaders": []
+      }
+    },
+    {
+      "category": "signing",
+      "id": "signing-general-purpose-bucket-session-auth-enabled",
+      "documentation": "A general purpose bucket uses the regular S3 endpoint and adds no extra headers with session auth enabled.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": false
+      },
+      "input": {
+        "bucket": "test"
+      },
+      "expected": {
+        "endpoint": "test.s3.us-east-1.amazonaws.com",
+        "additionalHeaders": []
+      }
+    },
+    {
+      "category": "signing",
+      "id": "signing-general-purpose-bucket-session-auth-disabled",
+      "documentation": "A general purpose bucket uses the regular S3 endpoint and adds no extra headers with session auth disabled.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": true
+      },
+      "input": {
+        "bucket": "test"
+      },
+      "expected": {
+        "endpoint": "test.s3.us-east-1.amazonaws.com",
+        "additionalHeaders": []
+      }
+    },
+    {
+      "category": "presigned-url",
+      "id": "presigned-url-session-auth-long-term-credentials",
+      "documentation": "A presigned URL for an S3 Express bucket carries X-Amz-S3session-Token and no X-Amz-Security-Token when the source credentials are long-term.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": false,
+        "sourceCredentials": "long-term"
+      },
+      "input": {
+        "bucket": "test-presigned-url--use1-az2--x-s3"
+      },
+      "expected": {
+        "endpoint": "test-presigned-url--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "queryParameters": [
+          "X-Amz-S3session-Token"
+        ],
+        "absentQueryParameters": [
+          "X-Amz-Security-Token"
+        ]
+      }
+    },
+    {
+      "category": "presigned-url",
+      "id": "presigned-url-session-auth-temporary-credentials",
+      "documentation": "A presigned URL for an S3 Express bucket carries X-Amz-S3session-Token and no X-Amz-Security-Token when the source credentials are temporary STS.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": false,
+        "sourceCredentials": "temporary"
+      },
+      "input": {
+        "bucket": "test-presigned-url--use1-az2--x-s3"
+      },
+      "expected": {
+        "endpoint": "test-presigned-url--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "queryParameters": [
+          "X-Amz-S3session-Token"
+        ],
+        "absentQueryParameters": [
+          "X-Amz-Security-Token"
+        ]
+      }
+    },
+    {
+      "category": "presigned-url",
+      "id": "presigned-url-session-auth-disabled-temporary-credentials",
+      "documentation": "A presigned URL for an S3 Express bucket with session auth disabled carries X-Amz-Security-Token when the source credentials are temporary STS credentials.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "disableSessionAuth": true,
+        "sourceCredentials": "temporary"
+      },
+      "input": {
+        "bucket": "test-presigned-url--use1-az2--x-s3"
+      },
+      "expected": {
+        "endpoint": "test-presigned-url--use1-az2--x-s3.s3express-use1-az2.us-east-1.amazonaws.com",
+        "queryParameters": [
+          "X-Amz-Security-Token"
+        ],
+        "absentQueryParameters": [
+          "X-Amz-S3session-Token"
+        ]
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-01-s3-express",
+      "documentation": "The bucket name bucketname--usw2-az1--x-s3 with a zone ID without extra dashes is classified as S3 Express.",
+      "input": {
+        "bucket": "bucketname--usw2-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "usw2-az1",
+        "dataPlaneEndpoint": "https://bucketname--usw2-az1--x-s3.s3express-usw2-az1.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-02-s3-express",
+      "documentation": "The bucket name bucket-name--use1-lax1-az1--x-s3 with a Local Zone ID is classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name--use1-lax1-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "use1-lax1-az1",
+        "dataPlaneEndpoint": "https://bucket-name--use1-lax1-az1--x-s3.s3express-use1-lax1-az1.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-03-not-s3-express",
+      "documentation": "The bucket name bucket-name-usw2-az1--x-s3 with a single dash before the zone ID is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name-usw2-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-04-not-s3-express",
+      "documentation": "The bucket name bucket-name--usw2-az1-v-s3 with a type other than x is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name--usw2-az1-v-s3"
+      },
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-05-not-s3-express",
+      "documentation": "The bucket name bucket-name--usw2-az1--x-s3alias with a suffix other than s3 is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name--usw2-az1--x-s3alias"
+      },
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-06-s3-express",
+      "documentation": "The bucket name bucket-name--us-w2-az1--x-s3 with a free-form zone ID that is not a known zone is classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name--us-w2-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "us-w2-az1",
+        "dataPlaneEndpoint": "https://bucket-name--us-w2-az1--x-s3.s3express-us-w2-az1.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-07-not-s3-express",
+      "documentation": "The bucket name bucket-name-s3 with no zone ID or type is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucket-name-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-08-not-s3-express",
+      "documentation": "The bucket name bucketname--x-s3 with no zone ID is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucketname--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-09-not-s3-express",
+      "documentation": "The bucket name bucketname-x-s3 with single dashes only is not classified as S3 Express.",
+      "input": {
+        "bucket": "bucketname-x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-10-s3-express",
+      "documentation": "The bucket name bucketname--use1-az1--x-s3 with an Availability Zone ID is classified as S3 Express.",
+      "input": {
+        "bucket": "bucketname--use1-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "use1-az1",
+        "dataPlaneEndpoint": "https://bucketname--use1-az1--x-s3.s3express-use1-az1.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-11-s3-express",
+      "documentation": "The bucket name bucketname---use1-az1--x-s3 with three dashes before the zone ID is classified as S3 Express.",
+      "input": {
+        "bucket": "bucketname---use1-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "use1-az1",
+        "dataPlaneEndpoint": "https://bucketname---use1-az1--x-s3.s3express-use1-az1.us-east-1.amazonaws.com"
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-12-not-s3-express",
+      "documentation": "The bucket name random-bucket with an ordinary bucket name is not classified as S3 Express.",
+      "input": {
+        "bucket": "random-bucket"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-13-not-s3-express",
+      "documentation": "The bucket name --x-s3 with only the suffix is not classified as S3 Express.",
+      "input": {
+        "bucket": "--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-east-1"
+      },
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-14-not-s3-express",
+      "documentation": "The bucket name --az1--ez-s3 with a suffix with type ez is not classified as S3 Express.",
+      "input": {
+        "bucket": "--az1--ez-s3"
+      },
+      "given": {},
+      "expected": {
+        "isS3Express": false
+      }
+    },
+    {
+      "category": "bucket-name-classification",
+      "id": "bucket-name-15-s3-express",
+      "documentation": "The bucket name bucket--name--usw2-az1--x-s3 with a double dash inside the customer label is classified as S3 Express.",
+      "input": {
+        "bucket": "bucket--name--usw2-az1--x-s3"
+      },
+      "given": {
+        "clientRegion": "us-west-2"
+      },
+      "expected": {
+        "isS3Express": true,
+        "azId": "usw2-az1",
+        "dataPlaneEndpoint": "https://bucket--name--usw2-az1--x-s3.s3express-usw2-az1.us-west-2.amazonaws.com"
+      }
+    },
+    {
+      "category": "auth-flow",
+      "id": "auth-flow-default-identity-provider",
+      "documentation": "An S3 Express bucket with session auth enabled uses the default identity provider and the S3 Express signer.",
+      "given": {
+        "bucketIsS3Express": true,
+        "disableSessionAuth": false,
+        "customIdentityProvider": false
+      },
+      "expected": {
+        "identityProvider": "default",
+        "signer": "s3-express",
+        "credentialsSource": "create-session",
+        "sessionTokenHeaderAdded": true
+      }
+    },
+    {
+      "category": "auth-flow",
+      "id": "auth-flow-custom-identity-provider",
+      "documentation": "An S3 Express bucket with session auth enabled and a customer identity provider uses that provider and the S3 Express signer.",
+      "given": {
+        "bucketIsS3Express": true,
+        "disableSessionAuth": false,
+        "customIdentityProvider": true
+      },
+      "expected": {
+        "identityProvider": "custom",
+        "signer": "s3-express",
+        "credentialsSource": "custom-provider",
+        "sessionTokenHeaderAdded": true
+      }
+    },
+    {
+      "category": "auth-flow",
+      "id": "auth-flow-not-s3-express-bucket",
+      "documentation": "A general purpose bucket initializes no S3 Express identity provider and signs with SigV4.",
+      "given": {
+        "bucketIsS3Express": false,
+        "disableSessionAuth": false,
+        "customIdentityProvider": false
+      },
+      "expected": {
+        "identityProvider": "none",
+        "signer": "sigv4",
+        "credentialsSource": "client-credentials",
+        "sessionTokenHeaderAdded": false
+      }
+    },
+    {
+      "category": "auth-flow",
+      "id": "auth-flow-session-auth-disabled",
+      "documentation": "An S3 Express bucket with session auth disabled initializes no S3 Express identity provider and signs with SigV4.",
+      "given": {
+        "bucketIsS3Express": true,
+        "disableSessionAuth": true,
+        "customIdentityProvider": false
+      },
+      "expected": {
+        "identityProvider": "none",
+        "signer": "sigv4",
+        "credentialsSource": "client-credentials",
+        "sessionTokenHeaderAdded": false
+      }
+    },
+    {
+      "category": "session-cache-lifecycle",
+      "id": "session-cache-lifecycle",
+      "documentation": "The session credentials cache gains one entry per S3 Express bucket, ignores general purpose buckets, and keeps only the entry that was used again after expiry.",
+      "given": {
+        "clientRegion": "us-east-1",
+        "sessionLifetimeMinutes": 15
+      },
+      "steps": [
+        {
+          "action": "assert-cache",
+          "entries": []
+        },
+        {
+          "action": "call",
+          "operation": "GetObject",
+          "bucket": "express-bucket-a--use1-az2--x-s3",
+          "expectedSessionBucket": "express-bucket-a--use1-az2--x-s3"
+        },
+        {
+          "action": "assert-cache",
+          "entries": [
+            "express-bucket-a--use1-az2--x-s3"
+          ]
+        },
+        {
+          "action": "call",
+          "operation": "GetObject",
+          "bucket": "general-bucket",
+          "expectedSessionBucket": null
+        },
+        {
+          "action": "assert-cache",
+          "entries": [
+            "express-bucket-a--use1-az2--x-s3"
+          ]
+        },
+        {
+          "action": "call",
+          "operation": "GetObject",
+          "bucket": "express-bucket-b--use1-az2--x-s3",
+          "expectedSessionBucket": "express-bucket-b--use1-az2--x-s3"
+        },
+        {
+          "action": "assert-cache",
+          "entries": [
+            "express-bucket-a--use1-az2--x-s3",
+            "express-bucket-b--use1-az2--x-s3"
+          ]
+        },
+        {
+          "action": "advance-clock",
+          "minutes": 5
+        },
+        {
+          "action": "call",
+          "operation": "GetObject",
+          "bucket": "express-bucket-a--use1-az2--x-s3",
+          "expectedSessionBucket": "express-bucket-a--use1-az2--x-s3"
+        },
+        {
+          "action": "advance-clock",
+          "minutes": 15
+        },
+        {
+          "action": "assert-cache",
+          "entries": [
+            "express-bucket-a--use1-az2--x-s3"
+          ],
+          "refreshed": [
+            "express-bucket-a--use1-az2--x-s3"
+          ],
+          "evicted": [
+            "express-bucket-b--use1-az2--x-s3"
+          ]
+        }
+      ]
+    }
+  ]
+}

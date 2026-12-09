@@ -164,3 +164,15 @@ these guidelines:
 * A value MAY be free-form in rare cases when the feature requires it, for
   example the application identifier that a client adds to its ``User-Agent``
   header.
+
+----------
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `configuration-precedence-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/client-configuration/tests/configuration-precedence-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/additional-specs/client-configuration/tests/configuration-precedence-tests.schema.json>`__:
+  Configuration value precedence cases. 6 tests.

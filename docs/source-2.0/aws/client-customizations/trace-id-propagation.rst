@@ -104,3 +104,15 @@ from the per-invocation context. The client MUST behave as follows:
    example because the library that provides the context is not available, the
    client MUST catch the exception, silently fall back to the environment
    variable, and MUST NOT propagate the error to the customer.
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `trace-id-propagation-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/trace-id-propagation-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/trace-id-propagation-tests.schema.json>`__:
+  Cases for resolving the X-Ray trace ID from the per-invocation context and the
+  _X_AMZN_TRACE_ID environment variable in AWS Lambda. 12 tests.

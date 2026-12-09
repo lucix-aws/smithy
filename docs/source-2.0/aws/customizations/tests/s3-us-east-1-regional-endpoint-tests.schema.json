@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "S3 us-east-1 regional endpoint tests",
+  "description": "Schema for the S3 us-east-1 regional endpoint test suite.",
+  "type": "object",
+  "required": ["suite", "version", "documentation", "tests"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string", "description": "Path of this schema, relative to the suite file."},
+    "suite": {"const": "s3-us-east-1-regional-endpoint", "description": "Name of the suite."},
+    "version": {"type": "integer", "description": "Version of the suite format.", "minimum": 1},
+    "documentation": {
+      "type": "string",
+      "description": "What the suite exercises and which Smithy page specifies it.",
+      "minLength": 1
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"oneOf": [{"$ref": "#/$defs/endpointResolution"}, {"$ref": "#/$defs/settingPrecedence"}]}
+    }
+  },
+  "$defs": {
+    "endpointResolution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "given": {
+          "type": "object",
+          "properties": {
+            "clientRegion": {"type": "string", "description": "Region configured on the client."},
+            "usEast1RegionalEndpoint": {
+              "enum": ["legacy", "regional"],
+              "description": "Resolved value of the S3 us-east-1 regional endpoint setting."
+            },
+            "flags": {
+              "type": "array",
+              "items": {"enum": ["dualstack", "accelerate"]},
+              "description": "Additional client flags. Defaults to none.",
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false,
+          "required": ["clientRegion", "usEast1RegionalEndpoint"]
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "description": "Base S3 endpoint URL the client resolves, without a bucket host label."
+            }
+          },
+          "additionalProperties": false,
+          "required": ["endpoint"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "given", "expected"]
+    },
+    "settingPrecedence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique kebab-case identifier of the test within the suite.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "documentation": {"type": "string", "description": "One sentence describing what the test checks.", "minLength": 1},
+        "given": {
+          "type": "object",
+          "properties": {
+            "clientOption": {"enum": ["legacy", "regional"], "description": "Value set in client code. Omitted when unset."},
+            "environmentVariable": {
+              "enum": ["legacy", "regional"],
+              "description": "Value of AWS_S3_US_EAST_1_REGIONAL_ENDPOINT. Omitted when unset."
+            },
+            "sharedConfig": {
+              "enum": ["legacy", "regional"],
+              "description": "Value of s3_us_east_1_regional_endpoint in the shared config file. Omitted when unset."
+            }
+          },
+          "additionalProperties": false
+        },
+        "expected": {
+          "type": "object",
+          "properties": {
+            "usEast1RegionalEndpoint": {"enum": ["legacy", "regional"], "description": "Value the client uses."}
+          },
+          "additionalProperties": false,
+          "required": ["usEast1RegionalEndpoint"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "documentation", "given", "expected"]
+    }
+  }
+}

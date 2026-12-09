@@ -497,3 +497,16 @@ The following table shows the resolved value of the connect timeout:
       - Not set
       - 1 s
       - 1 s
+
+----------
+Test cases
+----------
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `defaults-modes-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/defaults-modes-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-customizations/tests/defaults-modes-tests.schema.json>`__:
+  Resolution of the defaults mode, the option defaults each mode provides, auto
+  mode detection, and the precedence of resolved option values. 24 tests.

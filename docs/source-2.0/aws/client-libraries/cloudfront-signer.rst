@@ -491,3 +491,14 @@ are not deterministic, so every client MUST verify them cryptographically:
 .. _RFC 7468: https://datatracker.ietf.org/doc/html/rfc7468
 .. _RFC 8017: https://datatracker.ietf.org/doc/html/rfc8017
 .. _SEC 2: https://www.secg.org/sec2-v2.pdf
+
+Test cases
+==========
+
+The behavior in this page is checked by this test suite. Each suite is a JSON file with a JSON Schema that defines it. Each test has an ``id`` and a ``documentation`` sentence.
+
+* `cloudfront-url-signer-tests.json
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/tests/cloudfront-url-signer-tests.json>`__
+  and its `schema
+  <https://github.com/smithy-lang/smithy/blob/main/docs/source-2.0/aws/client-libraries/tests/cloudfront-url-signer-tests.schema.json>`__:
+  CloudFront URL signing cases. 27 tests.
