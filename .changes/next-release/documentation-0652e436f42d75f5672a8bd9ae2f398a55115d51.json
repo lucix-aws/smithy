@@ -1,0 +1,5 @@
+{
+  "type": "documentation",
+  "description": "Added the client configuration specification and the AWS configuration values, configuration files, defaults modes and endpoint URL pages, with their test suites.",
+  "pull_requests": []
+}
