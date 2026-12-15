@@ -1,0 +1,5 @@
+{
+  "type": "documentation",
+  "description": "Added the AWS user agent page, which specifies the User-Agent header that AWS SDKs send, including business metrics, and its test suite.",
+  "pull_requests": []
+}
