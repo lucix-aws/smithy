@@ -1,0 +1,5 @@
+{
+  "type": "documentation",
+  "description": "Added the S3 errors in 200 responses and S3 Express One Zone customizations to the S3 customizations page, and an S3 Control customizations page, with their test suites.",
+  "pull_requests": []
+}

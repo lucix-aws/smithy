@@ -9,3 +9,4 @@ AWS Service Customizations
     glacier-customizations
     machinelearning-customizations
     s3-customizations
+    s3control-customizations
