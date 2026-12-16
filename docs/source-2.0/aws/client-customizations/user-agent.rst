@@ -71,8 +71,8 @@ UA string is case insensitive.
                           language-metadata RWS
                           [env-metadata RWS]
                                  ; ordering is not strictly required in the following section
-                          [business-metrics]
-                          [appId]
+                          [business-metrics RWS]
+                          [appId RWS]
                           *(framework-metadata RWS)
 
    # New metadata field MUST follow this format:
