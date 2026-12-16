@@ -142,8 +142,8 @@
             }
         },
         {
-            "id": "the-default-credentials-location-can-be-overridden-by-the-user-on-windows-platfo",
-            "documentation": "The default credentials location can be overridden by the user on windows platforms.",
+            "id": "the-default-config-location-can-be-overridden-by-the-user-on-windows",
+            "documentation": "The default config location can be overridden by the user on windows platforms.",
             "given": {
                 "environment": {
                     "AWS_CONFIG_FILE": "C:\\other\\path\\config",

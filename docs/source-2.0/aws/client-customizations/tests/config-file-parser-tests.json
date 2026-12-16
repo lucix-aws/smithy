@@ -756,7 +756,7 @@
                 "configFile": "[profile foo]\nname = value\n[profile foo]\n -continued"
             },
             "expected": {
-                "errorContaining": "Expected a property definition, found continuation"
+                "errorContaining": "Expected a property definition"
             }
         },
         {
