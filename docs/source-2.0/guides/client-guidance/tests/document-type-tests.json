@@ -839,10 +839,10 @@
           "double": 0,
           "bigInteger": 0,
           "bigDecimal": 0.0,
-          "timestamp": 0,
+          "timestamp": "1970-01-01T00:00:00Z",
           "timestampDateTime": "1970-01-01T00:00:00Z",
-          "timestampHttpDate": "Thu, 01 Jan 1970 00:00:00 GMT",
-          "timestampEpochSeconds": 0,
+          "timestampHttpDate": "1970-01-01T00:00:00Z",
+          "timestampEpochSeconds": "1970-01-01T00:00:00Z",
           "document": {},
           "enum": "A",
           "intEnum": 0,
@@ -1015,7 +1015,7 @@
           "float": -0.1,
           "double": -0.01,
           "bigInteger": -9007199254740991,
-          "bigDecimal": -9007199254740991.0,
+          "bigDecimal": -9007199254740991.123456789,
           "timestamp": 17514144000,
           "timestampDateTime": "2525-01-01T00:00:00Z",
           "timestampHttpDate": "Mon, 01 Jan 2525 00:00:00 GMT",
@@ -1060,7 +1060,7 @@
                 "bigInteger": -9007199254740991
               },
               "b": {
-                "bigDecimal": -9007199254740991.0
+                "bigDecimal": -9007199254740991.123456789
               }
             }
           }
@@ -1078,7 +1078,7 @@
           "float": -0.1,
           "double": -0.01,
           "bigInteger": -9007199254740991,
-          "bigDecimal": -9007199254740991.0,
+          "bigDecimal": -9007199254740991.123456789,
           "timestamp": "2525-01-01T00:00:00Z",
           "timestampDateTime": "2525-01-01T00:00:00Z",
           "timestampHttpDate": "2525-01-01T00:00:00Z",
@@ -1123,7 +1123,7 @@
                 "bigInteger": -9007199254740991
               },
               "b": {
-                "bigDecimal": -9007199254740991.0
+                "bigDecimal": -9007199254740991.123456789
               }
             }
           }
