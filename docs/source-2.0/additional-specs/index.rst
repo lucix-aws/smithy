@@ -20,7 +20,6 @@ start with ``smithy.*`` where "*" is anything other than ``api``.
     mqtt
     rules-engine/index
     protocols/index
-    client-configuration/index
 
 
 .. seealso::

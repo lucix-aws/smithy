@@ -8,7 +8,6 @@ Behavior that AWS SDKs apply to every AWS service.
     :maxdepth: 1
 
     config-files
-    configuration-values
     defaults-modes
     endpoint-urls
 
