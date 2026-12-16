@@ -1,0 +1,5 @@
+{
+  "type": "documentation",
+  "description": "Added customization IDs to the API Gateway, Glacier and Machine Learning customizations, added Route 53, DynamoDB, SQS, S3, S3 Control and CloudSearch Domain customizations with test suites, and removed the outdated S3 bucket addressing section.",
+  "pull_requests": []
+}
